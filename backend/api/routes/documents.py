@@ -23,6 +23,7 @@ from backend.api.deps import (
 )
 from backend.core.config import settings
 from backend.core.connectors import WebhookURLRejectedError, validate_webhook_url
+from backend.core.file_buffer import buffer_key, store
 from backend.core.token_budget import (
     get_capacity_wait_estimated_start,
     get_capacity_wait_estimated_starts,
@@ -31,7 +32,6 @@ from backend.models.db import Document, DocumentStatus
 from backend.models.schemas import Document as DocumentSchema
 from backend.models.schemas import (
     DocumentListResponse,
-    DocumentStatusResponse,
     DocumentUploadResponse,
 )
 from backend.queue.jobs import enqueue_process_document
@@ -112,8 +112,7 @@ async def upload_document(
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
 
-    redis_key = f"doc_bytes:{new_doc.id}"
-    redis.setex(redis_key, 3600, file_bytes)
+    store(redis, new_doc.id, file_bytes)
 
     await enqueue_process_document(new_doc.id)
 
@@ -126,6 +125,23 @@ async def upload_document(
         document_url=new_doc.document_url,
         document_size=new_doc.document_size,
         document_mime_type=new_doc.document_mime_type,
+    )
+
+
+def _to_schema(doc: Document, estimated_start: float | None) -> DocumentSchema:
+    """One representation of a document, used by the list and the detail route.
+
+    The capacity-wait fields are derived from Redis, not stored on the row.
+    """
+    return DocumentSchema.model_validate(doc).model_copy(
+        update={
+            "waiting_for_capacity": estimated_start is not None,
+            "capacity_wait_estimated_start": (
+                datetime.fromtimestamp(estimated_start, tz=timezone.utc).isoformat()
+                if estimated_start is not None
+                else None
+            ),
+        }
     )
 
 
@@ -148,57 +164,19 @@ async def list_documents(
 
     waits = get_capacity_wait_estimated_starts(redis, [doc.id for doc in docs])
 
-    def _to_schema(doc: Document) -> DocumentSchema:
-        estimated_start = waits.get(doc.id)
-        return DocumentSchema.model_validate(doc).model_copy(
-            update={
-                "waiting_for_capacity": estimated_start is not None,
-                "capacity_wait_estimated_start": (
-                    datetime.fromtimestamp(estimated_start, tz=timezone.utc).isoformat()
-                    if estimated_start is not None
-                    else None
-                ),
-            }
-        )
-
     return DocumentListResponse(
-        documents=[_to_schema(doc) for doc in docs],
+        documents=[_to_schema(doc, waits.get(doc.id)) for doc in docs],
         total=total,
         page=page,
         page_size=page_size
     )
 
-@router.get('/{document_id}', response_model=DocumentStatusResponse)
+@router.get('/{document_id}', response_model=DocumentSchema)
 async def get_document(
     doc: Document = Depends(get_owned_document),
     redis: Redis = Depends(get_redis),
-):
-    estimated_start = get_capacity_wait_estimated_start(redis, doc.id)
-    waiting_for_capacity = estimated_start is not None
-
-    return DocumentStatusResponse(
-        status=doc.status.value,
-        message="Document status retrieved",
-        document_type=doc.document_type,
-        document_id=str(doc.id),
-        document_url=doc.document_url,
-        document_size=doc.document_size,
-        document_mime_type=doc.document_mime_type,
-        extraction_results=doc.extraction_results,
-        confidence_score=doc.confidence_score,
-        human_review_required=doc.human_review_required,
-        human_review_comments=doc.human_review_comments,
-        human_review_status=(
-            doc.human_review_status.value if doc.human_review_status else None
-        ),
-        human_review_rejection_reason=doc.human_review_rejection_reason,
-        waiting_for_capacity=waiting_for_capacity,
-        capacity_wait_estimated_start=(
-            datetime.fromtimestamp(estimated_start, tz=timezone.utc).isoformat()
-            if estimated_start is not None
-            else None
-        ),
-    )
+) -> DocumentSchema:
+    return _to_schema(doc, get_capacity_wait_estimated_start(redis, doc.id))
 
 
 @router.get('/{document_id}/file')
@@ -206,8 +184,7 @@ async def download_document_file(
     doc: Document = Depends(get_owned_document),
     redis: Redis = Depends(get_redis),
 ):
-    redis_key = f"doc_bytes:{doc.id}"
-    file_bytes = redis.get(redis_key)
+    file_bytes = redis.get(buffer_key(doc.id))
 
     if not file_bytes:
         raise HTTPException(
