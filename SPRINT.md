@@ -60,7 +60,7 @@ One issue = one branch = one PR. Pavan reviews and merges.
 
 ## Side sprint — 22 Dec 2026: values with receipts, new UI
 
-Asked for by Pavan outside the v1.1 list. Branch `claude/dreamy-edison-rcbnhm`.
+Asked for by Pavan outside the v1.1 list. Branch `feat/verified-extraction`.
 
 - [x] Evidence check, injection check, per-field routing (ADR 009).
       *Evidence:* `backend/core/evidence.py`, `pipeline.py::field_reasons`,
