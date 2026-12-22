@@ -56,6 +56,17 @@ def test_a_correction_is_saved_with_the_original_and_new_evidence(
     assert results["_evidence"]["total_amount"]["quote"] == "Total 715.00"
 
 
+def test_a_second_correction_still_shows_what_the_model_said(
+    client: TestClient, held: int
+) -> None:
+    _review(client, held, corrections={"total_amount": 700.0})
+    response = _review(client, held, corrections={"total_amount": 715.0})
+
+    assert response.json()["extraction_results"]["_corrections"] == {
+        "total_amount": {"from": 751.0, "to": 715.0}
+    }
+
+
 @pytest.mark.parametrize(
     ("corrections", "message"),
     [

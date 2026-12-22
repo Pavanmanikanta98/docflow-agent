@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { PencilLine } from 'lucide-react';
 import { describeEvidence, describeSum, fieldName, formatValue, isBad } from '@/lib/evidence';
@@ -56,6 +56,12 @@ function Editor({
   const [draft, setDraft] = useState(
     isList ? value.join('\n') : value === null || value === undefined ? '' : String(value),
   );
+  const finished = useRef(false);
+  const finish = (next: FieldValue | null) => {
+    if (finished.current) return; // closing the box also takes the focus away
+    finished.current = true;
+    onDone(next);
+  };
   const parse = (): FieldValue => {
     if (isList) return draft.split('\n').map((l) => l.trim()).filter(Boolean);
     const text = draft.trim();
@@ -67,9 +73,13 @@ function Editor({
       className="mt-1 flex flex-wrap items-start gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        onDone(parse());
+        finish(parse());
       }}
-      onKeyDown={(event) => event.key === 'Escape' && onDone(value ?? null)}
+      // Going straight to Approve, or to another field, must not lose the typed value.
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) finish(parse());
+      }}
+      onKeyDown={(event) => event.key === 'Escape' && finish(value ?? null)}
     >
       {isList || draft.length > 60 ? (
         <textarea

@@ -214,7 +214,7 @@ The two sets below were scored differently and **cannot be compared with each ot
 |---|---|---|
 | Scorer | pytest suite | `run_eval.py` (before #39) |
 | Null labels | scored | skipped (13 subtotal/tax checks missing) |
-| Free-text threshold (`termination_clause` / `jurisdiction`) | 0.4 / 0.5 | 0.75 / 0.75 |
+| Free-text threshold (`termination_clause` / `jurisdiction`) | 0.3 / 0.5 | 0.75 / 0.75 |
 | Rate-limit errors | n/a | one 429 counted as 8 wrong fields (20b) |
 
 **18 Sep 2026: pytest suite, one run per model.** Raw logs in `evals/results/`.

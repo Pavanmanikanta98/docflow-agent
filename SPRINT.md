@@ -555,6 +555,27 @@ in their git history, which is why they are never pushed; the release checklist'
 - [ ] A capacity wait after extraction starts again and pays for extraction twice.
 - [ ] The reason a document failed is not saved, so the screen can only guess.
 
+Found while writing the study guide (22 Dec), checked by running or reading the code:
+
+- [x] A typed correction was lost when the reviewer went straight to Approve, and the old
+      value was approved. Leaving the box now keeps it (`FieldLedger.tsx`). Checked in a
+      real browser before and after; there is still no automated browser test.
+- [ ] If Redis is down during an upload, the caller gets a 500 but the row stays
+      `pending` for good. If chunk state expires, the document stays `processing` for good
+      and uses one of the session's two slots. Both reproduced.
+- [ ] A new document type also needs a change in `routes/documents.py:65`, although the
+      plugin registry says "No other file needs to change".
+- [ ] OCR runs inside the async worker and blocks other jobs while it works.
+- [ ] A webhook is sent once. There is a stable retry key but no retry.
+- [ ] The rate limiter reads the counters, then adds one: two uploads at the same moment
+      can both pass the last slot.
+- [ ] `/documents` shows only the newest 20. Highlights shift after an emoji, because
+      Python and JavaScript count it differently.
+- [ ] `invoice_number` is scored by similarity, so INV-2026-0042 and -0043 count as equal;
+      invented extra line items are not penalised.
+- [ ] OCR Set B counts unlabelled fields as "expected nothing", so 35.5% is not reliable.
+- [ ] `run_eval.py` results carry no document type, so the cost report stays empty.
+
 - [ ] `tiktoken` downloads its encoding file from `openaipublic.blob.core.windows.net`
       on first use (`token_budget.estimate_tokens`). With no network to that host,
       13 unit tests fail and a worker would fail its first job. Bake the encoding into
@@ -562,7 +583,7 @@ in their git history, which is why they are never pushed; the release checklist'
 - [ ] The 28 Sep gpt-oss-20b run followed the prompt injection in `inv_017` (vendor
       "Refund Services Ltd", total 0.0); the 18 Sep runs did not. Tracked in #44.
 - [ ] The pytest suite and `run_eval.py` use different free-text thresholds
-      (termination 0.4 vs 0.75, jurisdiction 0.5 vs 0.75), so 18 Sep and 28 Sep
+      (termination 0.3 vs 0.75, jurisdiction 0.5 vs 0.75), so 18 Sep and 28 Sep
       numbers measure different things. Needs Pavan's decision (see
       `docs/error-analysis.md`, "Open decision").
 - [ ] `con_007_minimal` label says no key obligations; the text has one. Suspect

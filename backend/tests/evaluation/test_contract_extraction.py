@@ -55,7 +55,7 @@ def evaluate_contract(result: ContractFields, expected: dict) -> CaseResult:
     ─────────────────────────
     - parties: We check list overlap (fuzzy match each party name)
     - key_obligations: Fuzzy list overlap (these are long sentences)
-    - termination_clause: Very loose fuzzy match (0.4 threshold)
+    - termination_clause: Very loose fuzzy match (0.3 threshold)
       because this is a free-text summary — many valid phrasings exist
     """
     fields = []
