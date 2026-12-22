@@ -88,6 +88,10 @@ class InvoicePlugin(DocumentPlugin):
         )
 
     @property
+    def required_fields(self) -> tuple[str, ...]:
+        return ("vendor_name", "invoice_number", "total_amount")
+
+    @property
     def labelled_amounts(self) -> tuple[str, ...]:
         return ("subtotal", "tax_amount", "total_amount")
 

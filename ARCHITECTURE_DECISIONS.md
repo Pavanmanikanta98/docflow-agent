@@ -565,6 +565,9 @@ field could hide behind good ones. A reviewer had no quick way to check a value.
   text written to steer an AI, or is only printed under another field's label holds the
   document. The document is also held if it contains such steering text at all.
 - A critical field with a low or missing score holds the document too.
+- An empty **required** field holds it as well (added 22 Dec 2026): supplier, invoice number
+  and total for an invoice, parties for a contract. A model that reads nothing gives the
+  checks nothing to object to. The cost is a review for real invoices without a number.
 - Results are stored as `_evidence` inside the existing `extraction_results` JSON, so
   there is no schema change. Reviewer changes are stored as `_corrections`.
 - The parsed text sits in Redis beside the file, with the same lifetime.

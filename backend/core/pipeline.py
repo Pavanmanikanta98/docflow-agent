@@ -121,20 +121,31 @@ async def extract_node(state: DocFlowState) -> DocFlowState:
     }
 
 
+def is_empty(value: Any) -> bool:
+    """None, blank text or an empty list. Zero is a value."""
+    if isinstance(value, str):
+        return not value.strip()
+    return value is None or value == []
+
+
 def field_reasons(
     fields: dict[str, Any],
     scores: dict[str, float],
     plugin: DocumentPlugin,
     confidence_threshold: float,
 ) -> list[str]:
-    """Hold a document for one weak critical field, whatever the average says.
+    """Hold a document for one weak or empty key field, whatever the average is.
 
     The overall score is the model's own average, so a total scored 0.10 could
     hide behind eight good fields. A field the checker skipped is not a pass.
     """
-    reasons = []
+    reasons = [
+        f"missing_field:{field}"
+        for field in plugin.required_fields
+        if is_empty(fields.get(field))
+    ]
     for field in plugin.critical_fields:
-        if fields.get(field) is None:
+        if is_empty(fields.get(field)):
             continue
         if field not in scores:
             reasons.append(f"unscored_field:{field}")

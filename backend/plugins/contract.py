@@ -68,6 +68,10 @@ class ContractPlugin(DocumentPlugin):
         return ("parties", "contract_value")
 
     @property
+    def required_fields(self) -> tuple[str, ...]:
+        return ("parties",)
+
+    @property
     def summarised_fields(self) -> frozenset[str]:
         return frozenset({"key_obligations", "termination_clause"})
 
