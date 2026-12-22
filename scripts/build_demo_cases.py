@@ -31,7 +31,7 @@ OUT = Path(__file__).resolve().parents[1] / "frontend" / "lib" / "demoCases.json
 # (id on the page, golden case, committed run)
 CASES = (
     ("hacked", "inv_017_prompt_injection", "2026-09-28-openai-gpt-oss-20b.json"),
-    ("clean", "inv_007_european_format", "2026-09-28-openai-gpt-oss-20b.json"),
+    ("clean", "inv_009_freelancer", "2026-12-22-openai-gpt-oss-20b.json"),
     ("missed", "inv_016_credit_note", "2026-09-29-openai-gpt-oss-120b.json"),
 )
 

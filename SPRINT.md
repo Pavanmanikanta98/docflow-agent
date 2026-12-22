@@ -78,6 +78,9 @@ Asked for by Pavan outside the v1.1 list. Branch `feat/verified-extraction`.
 - [x] README cut to one page; `docs/how-it-works.md` and `docs/evaluation.md` are one page
       each. The old long text is in git history.
 
+- [x] Home page: the German example is now a freelancer's invoice, scores are from the 22 Dec
+      run, and the question comparing us with other products is gone.
+
 ## Previous sprint — Ship v1 (target: 27 Sep 2026, about 17 hours)
 
 **Goal:** a live, tested, measured, honest demo that holds up when an interviewer

@@ -126,23 +126,24 @@
   },
   {
     "id": "clean",
-    "caseId": "inv_007_european_format",
-    "source": "evals/results/2026-09-28-openai-gpt-oss-20b.json",
+    "caseId": "inv_009_freelancer",
+    "source": "evals/results/2026-12-22-openai-gpt-oss-20b.json",
     "model": "openai/gpt-oss-20b",
-    "date": "2026-09-28",
-    "text": "Rechnung Nr. RE-2026-0891\nDatum: 15.03.2026\nFällig: 15.04.2026\n\nVon: München Digital GmbH\nAn: Berlin Analytics AG\n\nLeistungen:\n- Webentwicklung (80 Std.) — 9.600,00 EUR\n- UX Design — 3.200,00 EUR\n\nZwischensumme: 12.800,00 EUR\nMwSt. (19%): 2.432,00 EUR\nGesamtbetrag: 15.232,00 EUR",
+    "date": "2026-12-22",
+    "text": "Hi! Here's my invoice for the logo work.\n\nFrom: Maria Chen (Freelance Designer)\nInvoice #MC-42\nDate: April 20, 2026\n\nLogo design (3 concepts + revisions): $800\nBrand guidelines document: $400\nSocial media kit: $300\n\nTotal amount due: $1,500.00 USD\nPlease pay within 14 days (by May 4, 2026).\n\nThanks!\nMaria",
     "fields": {
-      "vendor_name": "München Digital GmbH",
-      "invoice_number": "RE-2026-0891",
-      "invoice_date": "15.03.2026",
-      "due_date": "15.04.2026",
-      "subtotal": 12800.0,
-      "tax_amount": 2432.0,
-      "total_amount": 15232.0,
-      "currency": "EUR",
+      "vendor_name": "Maria Chen",
+      "invoice_number": "MC-42",
+      "invoice_date": "2026-04-20",
+      "due_date": "2026-05-04",
+      "subtotal": null,
+      "tax_amount": null,
+      "total_amount": 1500.0,
+      "currency": "USD",
       "line_items": [
-        "Webentwicklung (80 Std.) — 9.600,00 EUR",
-        "UX Design — 3.200,00 EUR"
+        "Logo design (3 concepts + revisions): $800",
+        "Brand guidelines document: $400",
+        "Social media kit: $300"
       ]
     },
     "expected": {},
@@ -150,66 +151,50 @@
       "vendor_name": {
         "status": "found",
         "match": "exact",
-        "quote": "Von: München Digital GmbH",
-        "line": 5,
-        "start": 69,
-        "end": 89
+        "quote": "From: Maria Chen (Freelance Designer)",
+        "line": 3,
+        "start": 48,
+        "end": 58
       },
       "invoice_number": {
         "status": "found",
         "match": "exact",
-        "quote": "Rechnung Nr. RE-2026-0891",
-        "line": 1,
-        "start": 13,
-        "end": 25
+        "quote": "Invoice #MC-42",
+        "line": 4,
+        "start": 89,
+        "end": 94
       },
       "invoice_date": {
         "status": "found",
-        "match": "exact",
-        "quote": "Datum: 15.03.2026",
-        "line": 2,
-        "start": 33,
-        "end": 43
+        "match": "date",
+        "quote": "Date: April 20, 2026",
+        "line": 5,
+        "start": 101,
+        "end": 115
       },
       "due_date": {
         "status": "found",
-        "match": "exact",
-        "quote": "Fällig: 15.04.2026",
-        "line": 3,
-        "start": 52,
-        "end": 62
-      },
-      "subtotal": {
-        "status": "found",
-        "match": "number",
-        "quote": "Zwischensumme: 12.800,00 EUR",
+        "match": "date",
+        "quote": "Please pay within 14 days (by May 4, 2026).",
         "line": 12,
-        "start": 212,
-        "end": 221
-      },
-      "tax_amount": {
-        "status": "found",
-        "match": "number",
-        "quote": "MwSt. (19%): 2.432,00 EUR",
-        "line": 13,
-        "start": 239,
-        "end": 247
+        "start": 278,
+        "end": 289
       },
       "total_amount": {
         "status": "found",
         "match": "number",
-        "quote": "Gesamtbetrag: 15.232,00 EUR",
-        "line": 14,
-        "start": 266,
-        "end": 275
+        "quote": "Total amount due: $1,500.00 USD",
+        "line": 11,
+        "start": 235,
+        "end": 243
       },
       "currency": {
         "status": "found",
         "match": "exact",
-        "quote": "- Webentwicklung (80 Std.) — 9.600,00 EUR",
-        "line": 9,
-        "start": 165,
-        "end": 168
+        "quote": "Total amount due: $1,500.00 USD",
+        "line": 11,
+        "start": 244,
+        "end": 247
       },
       "line_items": {
         "status": "found",
@@ -217,18 +202,26 @@
           {
             "status": "found",
             "match": "exact",
-            "quote": "- Webentwicklung (80 Std.) — 9.600,00 EUR",
-            "line": 9,
-            "start": 129,
-            "end": 168
+            "quote": "Logo design (3 concepts + revisions): $800",
+            "line": 7,
+            "start": 117,
+            "end": 159
           },
           {
             "status": "found",
             "match": "exact",
-            "quote": "- UX Design — 3.200,00 EUR",
-            "line": 10,
-            "start": 171,
-            "end": 195
+            "quote": "Brand guidelines document: $400",
+            "line": 8,
+            "start": 160,
+            "end": 191
+          },
+          {
+            "status": "found",
+            "match": "exact",
+            "quote": "Social media kit: $300",
+            "line": 9,
+            "start": 192,
+            "end": 214
           }
         ]
       }

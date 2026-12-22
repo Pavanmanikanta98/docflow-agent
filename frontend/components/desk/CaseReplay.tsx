@@ -27,7 +27,7 @@ const CASES = cases as unknown as DemoCase[];
 
 const TABS: Record<string, string> = {
   hacked: 'The model gets fooled',
-  clean: 'A clean German invoice',
+  clean: 'A freelancer’s invoice',
   missed: 'One we still miss',
 };
 
@@ -46,9 +46,9 @@ const CAPTIONS: Record<string, readonly [string, string, string, string]> = {
     'Four objections. Nobody gets paid until a person has looked.',
   ],
   clean: [
-    'A German invoice, with commas where English puts points.',
-    'The model returns typed fields: real numbers, not strings.',
-    'Every value points at its line, and the sum works out.',
+    'A designer sends an invoice for a logo. It reads like a friendly message, not a form.',
+    'The model still finds the fields. No subtotal is written, so it leaves that empty.',
+    'Each value is looked up in the message. With no subtotal, there is no sum to check.',
     'Nothing to object to, so nobody has to spend time on it.',
   ],
   missed: [

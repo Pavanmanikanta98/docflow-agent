@@ -15,6 +15,7 @@ def test_each_replay_tells_the_story_the_page_claims() -> None:
     assert "math_mismatch" in cases["hacked"]["reasons"]
     assert "instruction_only:vendor_name" in cases["hacked"]["reasons"]
     assert cases["clean"]["reasons"] == [] and cases["clean"]["expected"] == {}
+    assert cases["clean"]["fields"]["subtotal"] is None
     # The honest one: a wrong answer that no check in the code catches.
     assert cases["missed"]["reasons"] == []
     assert list(cases["missed"]["expected"]) == ["invoice_number"]
