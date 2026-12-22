@@ -1,16 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Modal, Typography, Progress, Space } from 'antd';
-import {
-  Zap,
-  AlertTriangle,
-  Mail,
-  Sparkles,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Modal } from 'antd';
 import api from '@/lib/api';
-
-const { Text } = Typography;
 
 interface UsageData {
   used: number;
@@ -19,18 +11,14 @@ interface UsageData {
   reset_seconds: number;
 }
 
-const CONTACT_EMAIL =
-  process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'contact@yourdomain.com';
+const CONTACT_EMAIL = (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'contact@yourdomain.com').split(
+  ',',
+)[0];
 
-/**
- * UsageBanner — read-only usage badge in the navbar.
- *
- * Shows "7/10" remaining, opens a contact-only modal on click.
- * No API-key paste UI — production access goes through email.
- */
+/** How many free runs this browser has left today. Asking also wakes the server. */
 export function UsageBanner() {
   const [usage, setUsage] = useState<UsageData | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -40,11 +28,8 @@ export function UsageBanner() {
         .then(({ data }) => {
           if (!ignore) setUsage(data);
         })
-        .catch(() => {
-          // Silently fail — badge just won't show
-        });
+        .catch(() => {}); // the count just stays hidden
     };
-
     fetchUsage();
     const interval = setInterval(fetchUsage, 30000);
     return () => {
@@ -53,89 +38,41 @@ export function UsageBanner() {
     };
   }, []);
 
-  const resetHours = usage ? Math.ceil(usage.reset_seconds / 3600) : 0;
-  const pct = usage ? (usage.remaining / usage.limit) * 100 : 100;
-  const isLow = usage ? usage.remaining <= 3 : false;
-  const isOut = usage ? usage.remaining <= 0 : false;
-
   if (!usage) return null;
+  const hours = Math.max(1, Math.ceil(usage.reset_seconds / 3600));
 
   return (
     <>
       <button
-        onClick={() => setModalOpen(true)}
-        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full
-          text-xs font-medium transition-colors
-          ${isOut
-            ? 'bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 cursor-pointer hover:bg-red-100'
-            : isLow
-              ? 'bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 cursor-pointer hover:bg-amber-100'
-              : 'bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 cursor-pointer hover:bg-slate-100'
-          }`}
+        type="button"
+        data-tour="settings"
+        onClick={() => setOpen(true)}
+        className={`min-h-11 cursor-pointer rounded-md px-2.5 text-[0.9375rem] tabular-nums hover:bg-desk-deep ${
+          usage.remaining <= 0 ? 'font-[560] text-pencil' : 'text-soft'
+        }`}
       >
-        <Zap className="w-3 h-3" />
-        <span>{isOut ? 'Limit reached' : `${usage.remaining}/${usage.limit}`}</span>
+        {usage.remaining} <span className="max-sm:sr-only">runs</span> left
       </button>
-
       <Modal
-        title={null}
-        open={modalOpen}
-        onCancel={() => setModalOpen(false)}
+        title="Free runs today"
+        open={open}
+        onCancel={() => setOpen(false)}
         footer={null}
-        width={480}
+        width={440}
         destroyOnHidden
         centered
       >
-        <div className="text-center pt-2 pb-4">
-          {isOut ? (
-            <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
-          ) : (
-            <Sparkles className="w-12 h-12 text-amber-500 mx-auto mb-3" />
-          )}
-
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-            {isOut ? 'Demo Limit Reached' : 'Demo Usage'}
-          </h3>
-
-          <div className="mt-4 mb-2">
-            <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
-              <span>{usage.used} used</span>
-              <span>{usage.remaining} remaining</span>
-            </div>
-            <Progress
-              percent={100 - pct}
-              showInfo={false}
-              strokeColor={isOut ? '#ef4444' : isLow ? '#f59e0b' : '#d97706'}
-              trailColor="rgba(0,0,0,0.06)"
-              size="small"
-            />
-            <Text type="secondary" className="text-xs mt-1 block">
-              Resets in ~{resetHours}h (UTC midnight)
-            </Text>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
-          <div className="flex items-center gap-2 mb-3">
-            <Mail className="w-4 h-4 text-amber-500" />
-            <Text strong className="text-sm">
-              Need production access?
-            </Text>
-          </div>
-          <Text type="secondary" className="text-xs block mb-3">
-            The demo runs on a shared free tier. For higher volume or a
-            production-ready deployment, get in touch.
-          </Text>
-          <Space direction="vertical" className="w-full" size="small">
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 hover:text-amber-600 transition-colors"
-            >
-              <Mail className="w-4 h-4" />
-              {CONTACT_EMAIL}
-            </a>
-          </Space>
-        </div>
+        <p className="text-[1rem]">
+          {usage.remaining} of {usage.limit} left. The count resets in about {hours}{' '}
+          {hours === 1 ? 'hour' : 'hours'}, at midnight UTC.
+        </p>
+        <p className="mt-3 text-[1rem] text-soft">
+          Everyone here shares one free model account. If you need more,{' '}
+          <a className="link" href={`mailto:${CONTACT_EMAIL}`}>
+            write to me
+          </a>
+          .
+        </p>
       </Modal>
     </>
   );

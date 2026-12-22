@@ -64,6 +64,22 @@ class ContractPlugin(DocumentPlugin):
         }
 
     @property
+    def critical_fields(self) -> tuple[str, ...]:
+        return ("parties", "contract_value")
+
+    @property
+    def summarised_fields(self) -> frozenset[str]:
+        return frozenset({"key_obligations", "termination_clause"})
+
+    @property
+    def evidence_labels(self) -> dict[str, tuple[str, ...]]:
+        return {
+            "effective_date": ("effective", "commences", "start", "dated"),
+            "expiry_date": ("expires", "expiry", "until", "end", "ending"),
+            "contract_value": ("value", "fee", "total", "amount", "consideration"),
+        }
+
+    @property
     def system_prompt(self) -> str:
         return (
             "You are a legal document extraction specialist. "

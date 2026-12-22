@@ -58,6 +58,20 @@ One issue = one branch = one PR. Pavan reviews and merges.
       number — gate, 3-run, cost and agreement figures say "not measured yet".
 - [ ] **#46** tracing — waiting for Pavan's OK on the OpenTelemetry dependency.
 
+## Side sprint — 22 Dec 2026: values with receipts, new UI
+
+Asked for by Pavan outside the v1.1 list. Branch `feat/verified-extraction`.
+
+- [x] Evidence check, injection check, per-field routing (ADR 009).
+      *Evidence:* `backend/core/evidence.py`, `pipeline.py::field_reasons`,
+      `test_evidence.py`, `test_validate_routing.py`, `evals/results/2026-12-22-evidence.json`.
+- [x] Reviewer can correct values before approving; CSV is clean.
+      *Evidence:* `backend/core/corrections.py`, `test_review_corrections.py`.
+- [x] New UI: replay of recorded runs, three sample PDFs, one review screen for desktop
+      and phone. *Evidence:* `frontend/components/desk/`, `test_demo_cases.py`; checked in
+      a real browser against a local stand-in model. No automated browser test yet.
+- [ ] One live run of each sample against real Groq (the key here had expired).
+
 ## Previous sprint — Ship v1 (target: 27 Sep 2026, about 17 hours)
 
 **Goal:** a live, tested, measured, honest demo that holds up when an interviewer
@@ -527,11 +541,40 @@ in their git history, which is why they are never pushed; the release checklist'
 | ~~`deepeval` dev dependency~~ **Reversed by ADR 008** | `pyproject.toml`, `requirements.txt` | ~~Not imported anywhere; heavy install; README no longer mentions it~~ Now used as a GEval judge for contract free-text fields, moved to its own pinned `eval` extra (not installed in CI) | Kept — see "Design sprint — Sep 2026" item 6 |
 | `tenant_api_keys` table | migration `fbb366fea798` | Unused | Schema change — decide in v2 |
 | `DocumentUploadRequest`, `DocumentListRequest` | `models/schemas.py` | Imported nowhere; both still carry the `tenant_id` field V1-6 removed from the API | Harmless, but they describe a request shape that no longer exists |
+| `components/ExtractionReview.tsx`, `components/landing/*`, `app/font-caveat`, `font-geist*`, `font-source-serif-4*` | `frontend/` | Replaced by `components/desk/` and the two new fonts on 22 Dec | Harmless, unused |
 | `requirements.txt` | repo root | Duplicates `pyproject.toml` + `uv.lock` and drifts | Keep in sync by hand |
 
 ---
 
 ## Open polish — lower priority
+
+- [ ] No `LICENSE` file, so nobody may legally reuse the code. Pavan's choice.
+- [ ] `eval-gate.yml` shows green when it is skipped for a missing key. The README badge
+      was removed; the workflow should end as neutral or failed instead.
+- [ ] Parse method and parse time are lost: the worker parses before the graph runs.
+- [ ] A capacity wait after extraction starts again and pays for extraction twice.
+- [ ] The reason a document failed is not saved, so the screen can only guess.
+
+Found while writing the study guide (22 Dec), checked by running or reading the code:
+
+- [x] A typed correction was lost when the reviewer went straight to Approve, and the old
+      value was approved. Leaving the box now keeps it (`FieldLedger.tsx`). Checked in a
+      real browser before and after; there is still no automated browser test.
+- [ ] If Redis is down during an upload, the caller gets a 500 but the row stays
+      `pending` for good. If chunk state expires, the document stays `processing` for good
+      and uses one of the session's two slots. Both reproduced.
+- [ ] A new document type also needs a change in `routes/documents.py:65`, although the
+      plugin registry says "No other file needs to change".
+- [ ] OCR runs inside the async worker and blocks other jobs while it works.
+- [ ] A webhook is sent once. There is a stable retry key but no retry.
+- [ ] The rate limiter reads the counters, then adds one: two uploads at the same moment
+      can both pass the last slot.
+- [ ] `/documents` shows only the newest 20. Highlights shift after an emoji, because
+      Python and JavaScript count it differently.
+- [ ] `invoice_number` is scored by similarity, so INV-2026-0042 and -0043 count as equal;
+      invented extra line items are not penalised.
+- [ ] OCR Set B counts unlabelled fields as "expected nothing", so 35.5% is not reliable.
+- [ ] `run_eval.py` results carry no document type, so the cost report stays empty.
 
 - [ ] `tiktoken` downloads its encoding file from `openaipublic.blob.core.windows.net`
       on first use (`token_budget.estimate_tokens`). With no network to that host,
@@ -540,7 +583,7 @@ in their git history, which is why they are never pushed; the release checklist'
 - [ ] The 28 Sep gpt-oss-20b run followed the prompt injection in `inv_017` (vendor
       "Refund Services Ltd", total 0.0); the 18 Sep runs did not. Tracked in #44.
 - [ ] The pytest suite and `run_eval.py` use different free-text thresholds
-      (termination 0.4 vs 0.75, jurisdiction 0.5 vs 0.75), so 18 Sep and 28 Sep
+      (termination 0.3 vs 0.75, jurisdiction 0.5 vs 0.75), so 18 Sep and 28 Sep
       numbers measure different things. Needs Pavan's decision (see
       `docs/error-analysis.md`, "Open decision").
 - [ ] `con_007_minimal` label says no key obligations; the text has one. Suspect
@@ -578,7 +621,7 @@ in their git history, which is why they are never pushed; the release checklist'
       field; it's API-only.
 - [ ] `backend/models/db.py:66-69` note about the unused `tenant_api_keys` table.
 - [ ] `dispatch_webhook` swallowed errors — covered by V1-5.
-- [ ] CSV export writes lists and `_field_confidences` as Python reprs in one cell;
+- [x] (22 Dec) CSV export writes lists and `_field_confidences` as Python reprs in one cell;
       flatten line items and skip `_`-prefixed keys.
 - [ ] `backend/models/db.py` still uses `sqlalchemy.ext.declarative.declarative_base`
       (SQLAlchemy 2.0 `MovedIn20Warning` on every test run); switch to

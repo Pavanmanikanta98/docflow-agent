@@ -24,10 +24,18 @@ def _chunk_key(document_id: int, chunk_index: int) -> str:
 
 
 def start_chunked_document(
-    redis_client, document_id: int, chunk_texts: list[str], full_raw_text: str
+    redis_client,
+    document_id: int,
+    chunk_texts: list[str],
+    full_raw_text: str,
+    page_starts: list[int] | None = None,
 ) -> None:
     """Record the chunk plan. Call once, before enqueueing chunk 0."""
-    meta = {"total_chunks": len(chunk_texts), "full_raw_text": full_raw_text}
+    meta = {
+        "total_chunks": len(chunk_texts),
+        "full_raw_text": full_raw_text,
+        "page_starts": page_starts or [],
+    }
     redis_client.set(_meta_key(document_id), json.dumps(meta), ex=_TTL_SECONDS)
     for index, text in enumerate(chunk_texts):
         redis_client.set(
@@ -49,6 +57,13 @@ def get_full_raw_text(redis_client, document_id: int) -> str:
     if raw is None:
         return ""
     return json.loads(raw).get("full_raw_text", "")
+
+
+def get_page_starts(redis_client, document_id: int) -> list[int]:
+    raw = redis_client.get(_meta_key(document_id))
+    if raw is None:
+        return []
+    return json.loads(raw).get("page_starts", [])
 
 
 def get_chunk_text(redis_client, document_id: int, chunk_index: int) -> str:

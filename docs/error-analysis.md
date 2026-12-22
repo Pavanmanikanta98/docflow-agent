@@ -20,7 +20,7 @@ The two scorers differed in two ways, so **their percentages cannot be compared*
    suite scored it as "expected null". C and D therefore never checked the 13
    "invoice prints no subtotal / tax" fields, which is where the top error lives.
    Fixed in #39.
-2. **Free-text thresholds.** The pytest suite matches `termination_clause` at 0.4
+2. **Free-text thresholds.** The pytest suite matches `termination_clause` at 0.3
    similarity, `jurisdiction` at 0.5 and `key_obligations` items at 0.5. The runner
    uses 0.75 / 0.75 / 0.6. Most of C and D's extra failures come from this
    alone. Not yet fixed. See "Open decision" below.

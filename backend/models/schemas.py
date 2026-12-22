@@ -94,6 +94,14 @@ class DocumentStatusResponse(BaseModel):
     )
 
 
+class DocumentTextResponse(BaseModel):
+    text: str = Field(..., description="The text read from the document")
+    instructions: List[tuple[int, int]] = Field(
+        default_factory=list,
+        description="(start, end) of passages that read as orders to the extractor",
+    )
+
+
 class DocumentReviewRequest(BaseModel):
     job_id: str = Field(...,description="The job ID")
     review_comments: Optional[str] = Field(
@@ -104,6 +112,10 @@ class DocumentReviewRequest(BaseModel):
     )
     human_review_rejection_reason: Optional[str] = Field(
         None, description="The reason for the human review rejection"
+    )
+    corrections: Optional[Dict[str, Any]] = Field(
+        None,
+        description="Field values the reviewer changed; only used when approving",
     )
 
 class DocumentReviewResponse(BaseModel):

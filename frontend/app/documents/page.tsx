@@ -1,213 +1,125 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Table, Tag, Button, Space, Empty } from 'antd';
-import { CloseCircleOutlined, EyeOutlined, SyncOutlined } from '@ant-design/icons';
-import { Upload } from 'lucide-react';
 import api from '@/lib/api';
-import type { Document } from '@/lib/types';
-import { formatCapacityWaitMessage } from '@/lib/capacityWait';
+import { describeReason } from '@/lib/evidence';
+import { describeStatus, TONE_CLASS } from '@/lib/status';
+import type { Document, DocumentListResponse } from '@/lib/types';
 
-/** The status of one document, shared by the table and the phone cards. */
-function StatusTag({ record }: { record: Document }) {
-  const status = record.status;
-  if (record.waiting_for_capacity) {
-    return (
-      <Tag color="gold" icon={<SyncOutlined spin />}>
-        {formatCapacityWaitMessage(record.capacity_wait_estimated_start).toUpperCase()}
-      </Tag>
-    );
-  }
+const BUSY_MS = 3000;
+const IDLE_MS = 15000;
 
-  // A rejection keeps the status "awaiting_review" (a new status would be a
-  // database change), so the decision is read from human_review_status.
-  if (record.human_review_status === 'rejected' && status === 'awaiting_review') {
-    return (
-      <Tag color="error" icon={<CloseCircleOutlined />}>
-        REJECTED
-      </Tag>
-    );
-  }
-
-  let color = 'default';
-  if (status === 'completed') color = 'success';
-  if (status === 'awaiting_review') color = 'warning';
-  if (status === 'processing') color = 'processing';
-  if (status === 'failed') color = 'error';
-
+function DocumentRow({ doc }: { doc: Document }) {
+  const status = describeStatus(doc);
+  const reasons = doc.extraction_results?._review_reasons ?? [];
+  const waiting = doc.status === 'awaiting_review' && doc.human_review_status === null;
   return (
-    <Tag color={color} icon={status === 'processing' ? <SyncOutlined spin /> : null}>
-      {status.replace('_', ' ').toUpperCase()}
-    </Tag>
+    <li className="border-b border-rule">
+      <Link
+        href={`/review/${doc.id}`}
+        className="grid gap-x-8 gap-y-1 px-2 py-4 hover:bg-sheet sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.3fr)_9rem]"
+      >
+        <span className="min-w-0">
+          <span className="block font-[560] leading-snug [overflow-wrap:anywhere]">
+            {doc.document_url}
+          </span>
+          <span className="label">{doc.document_type === 'invoice' ? 'Invoice' : 'Contract'}</span>
+        </span>
+        <span className="min-w-0">
+          <span className={`block font-[560] leading-snug ${TONE_CLASS[status.tone]}`}>
+            {status.label}
+          </span>
+          {waiting && reasons.length > 0 && (
+            <span className="block text-[0.9375rem] leading-snug text-soft">
+              {describeReason(reasons[0])}
+              {reasons.length > 1 && ` And ${reasons.length - 1} more.`}
+            </span>
+          )}
+        </span>
+        <time className="text-[0.9375rem] text-soft tabular-nums sm:text-right" dateTime={doc.created_at}>
+          {new Date(doc.created_at).toLocaleString(undefined, {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+        </time>
+      </Link>
+    </li>
   );
 }
 
 export default function DocumentsPage() {
-  const [documents, setDocuments] = useState<Document[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [polling, setPolling] = useState(true);
+  const [documents, setDocuments] = useState<Document[] | null>(null);
+  const [unreachable, setUnreachable] = useState(false);
 
-  const fetchDocuments = async () => {
-    try {
-      // The server scopes the list to this browser's session, taken from
-      // the X-Session-Id header that api.ts attaches to every request.
-      const res = await api.get('/api/v1/documents');
-      setDocuments(res.data.documents || []);
-    } catch (err) {
-      console.error('Failed to fetch documents:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // The server scopes the list to this browser's session, taken from the
+  // X-Session-Id header that api.ts attaches to every request.
   useEffect(() => {
-    fetchDocuments();
-    let interval: NodeJS.Timeout;
-    
-    if (polling) {
-      interval = setInterval(() => {
-        fetchDocuments();
-      }, 3000); // refresh every 3 seconds
-    }
-    
-    return () => clearInterval(interval);
-  }, [polling]);
-
-  const columns = [
-    {
-      title: 'File Name',
-      dataIndex: 'document_url',
-      key: 'document_url',
-      render: (text: string) => <span className="font-medium text-slate-800 dark:text-slate-200">{text}</span>,
-    },
-    {
-      title: 'Type',
-      dataIndex: 'document_type',
-      key: 'document_type',
-      render: (type: string) => <Tag color="default">{type.toUpperCase()}</Tag>,
-    },
-    {
-      title: 'Status',
-      dataIndex: 'status',
-      key: 'status',
-      render: (_: string, record: Document) => <StatusTag record={record} />,
-    },
-    {
-      title: 'Confidence',
-      dataIndex: 'confidence_score',
-      key: 'confidence_score',
-      render: (score: number) => {
-        if (!score && score !== 0) return '-';
-        return `${(score * 100).toFixed(0)}%`;
-      },
-    },
-    {
-      title: 'Date',
-      dataIndex: 'created_at',
-      key: 'created_at',
-      render: (date: string) => new Date(date).toLocaleString(),
-    },
-    {
-      title: 'Actions',
-      key: 'actions',
-      render: (_: unknown, record: Document) => (
-        <Space size="middle">
-          <Link href={`/review/${record.id}`}>
-            <Button type="primary" size="small" icon={<EyeOutlined />} ghost>
-              Review
-            </Button>
-          </Link>
-        </Space>
-      ),
-    },
-  ];
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    const load = async () => {
+      let busy = true;
+      try {
+        const { data } = await api.get<DocumentListResponse>('/api/v1/documents');
+        if (stopped) return;
+        setDocuments(data.documents);
+        setUnreachable(false);
+        busy = data.documents.some((doc) => describeStatus(doc).working);
+      } catch {
+        if (stopped) return;
+        setUnreachable(true);
+      }
+      timer = setTimeout(load, busy ? BUSY_MS : IDLE_MS);
+    };
+    load();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, []);
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500">
-            Your session
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">
-            Documents
-          </h1>
-        </div>
-        <Button
-          type="default"
-          icon={<SyncOutlined spin={polling} />}
-          onClick={() => setPolling(!polling)}
-        >
-          {polling ? 'Auto-refresh on' : 'Auto-refresh off'}
-        </Button>
+    <div className="pt-10 sm:pt-14">
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <h1 className="display text-[clamp(2.25rem,5vw,3.75rem)]">Your documents</h1>
+        <Link href="/#upload" className="btn btn-primary">
+          Send another
+        </Link>
       </div>
+      <p className="mt-3 max-w-[40rem] text-soft">
+        Only this browser can see them. There is no account, so clearing your browser data loses
+        them.
+      </p>
 
-      {/* Phones: one card per document, no sideways scrolling. */}
-      <div className="space-y-3 lg:hidden" data-testid="documents-cards">
-        {documents.map((doc) => (
-          <div
-            key={doc.id}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/10 dark:bg-slate-900"
-          >
-            <p className="break-all font-medium text-slate-800 dark:text-slate-200">
-              {doc.document_url}
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Tag color="default">{doc.document_type.toUpperCase()}</Tag>
-              <StatusTag record={doc} />
-            </div>
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              {new Date(doc.created_at).toLocaleString()}
-            </p>
-            <Link href={`/review/${doc.id}`}>
-              <Button className="mt-3" type="primary" block icon={<EyeOutlined />} ghost>
-                Review
-              </Button>
-            </Link>
-          </div>
-        ))}
-        {!loading && documents.length === 0 && (
-          <Link
-            href="/#upload"
-            className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 p-6 text-sm font-medium !text-amber-700 dark:border-white/15 dark:!text-amber-400"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            No documents yet. Upload your first one
-          </Link>
-        )}
-      </div>
-
-      {/* Larger screens: the table. */}
-      <div className="hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/10 dark:bg-slate-900 lg:block">
-        <Table
-          columns={columns}
-          dataSource={documents}
-          rowKey="id"
-          loading={loading}
-          pagination={{ pageSize: 15 }}
-          locale={{
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={
-                  <span className="text-slate-500 dark:text-slate-400">
-                    No documents in this session yet.
-                  </span>
-                }
-              >
-                <Link
-                  href="/#upload"
-                  className="inline-flex items-center gap-2 text-sm font-medium !text-amber-700 !underline decoration-amber-400 underline-offset-2 hover:!text-amber-800 dark:!text-amber-400 dark:hover:!text-amber-300"
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Upload your first one
-                </Link>
-              </Empty>
-            ),
-          }}
-        />
-      </div>
+      {unreachable && (
+        <p role="status" className="mt-6 border-l-4 border-edge pl-4">
+          The server is not answering yet. It sleeps when idle and can take a minute to wake. This
+          page keeps trying.
+        </p>
+      )}
+      {documents === null && !unreachable && (
+        <p role="status" className="mt-10 text-soft">
+          Loading your documents…
+        </p>
+      )}
+      {documents?.length === 0 && (
+        <p className="mt-10 border-t-2 border-ink pt-5 text-[1.125rem]">
+          Nothing here yet.{' '}
+          <Link href="/#upload" className="link">
+            Send a sample invoice
+          </Link>{' '}
+          to see how it works.
+        </p>
+      )}
+      {documents && documents.length > 0 && (
+        <ul className="mt-8 border-t-2 border-ink" data-testid="documents-list">
+          {documents.map((doc) => (
+            <DocumentRow key={doc.id} doc={doc} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

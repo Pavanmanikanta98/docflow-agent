@@ -10,7 +10,7 @@ Graph shape:
                   → failed                  → END
 """
 
-from typing import Optional, TypedDict
+from typing import Any, NotRequired, Optional, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
@@ -18,8 +18,11 @@ from backend.agents.parser import extract_text_with_method
 from backend.agents.validator import validate_fields
 from backend.core.config import settings
 from backend.core.db import redis_client
+from backend.core.evidence import evidence_reasons, locate_fields
 from backend.core.llm import llm_client
 from backend.core.metrics import timed
+from backend.plugins import get_plugin
+from backend.plugins.base import DocumentPlugin
 
 # ---------------------------------------------------------------------------
 # State — the single dict that travels through every node
@@ -36,6 +39,9 @@ class DocFlowState(TypedDict):
     extraction_results: Optional[dict]    # Filled by extract_node
     confidence_score: Optional[float]     # Filled by validate_node (overall)
     field_confidences: Optional[dict]     # Filled by validate_node (per-field)
+    model_confidence: NotRequired[Optional[float]]  # The score before any gate
+    page_starts: NotRequired[list[int]]   # Offset of each page in raw_text
+    evidence: NotRequired[Optional[dict]]  # Where each value stands (ADR 009)
     review_reasons: Optional[list[str]]   # Why a human is needed (validate_node)
     human_review_required: Optional[bool]  # Set by awaiting_review_node
     # "processing" → "completed" | "awaiting_review" | "failed"
@@ -92,7 +98,6 @@ async def extract_node(state: DocFlowState) -> DocFlowState:
     """
 
     from backend.agents.extractor import extract_fields_with_usage
-    from backend.plugins import get_plugin
 
     plugin = get_plugin(state["document_type"])
     model = _resolve_model()
@@ -114,6 +119,28 @@ async def extract_node(state: DocFlowState) -> DocFlowState:
         "extraction_results": fields.model_dump(exclude={"confidence_score"}),
         "metrics": metrics,
     }
+
+
+def field_reasons(
+    fields: dict[str, Any],
+    scores: dict[str, float],
+    plugin: DocumentPlugin,
+    confidence_threshold: float,
+) -> list[str]:
+    """Hold a document for one weak critical field, whatever the average says.
+
+    The overall score is the model's own average, so a total scored 0.10 could
+    hide behind eight good fields. A field the checker skipped is not a pass.
+    """
+    reasons = []
+    for field in plugin.critical_fields:
+        if fields.get(field) is None:
+            continue
+        if field not in scores:
+            reasons.append(f"unscored_field:{field}")
+        elif scores[field] < confidence_threshold:
+            reasons.append(f"low_field:{field}:{scores[field]:.2f}")
+    return reasons
 
 
 def resolve_validation_outcome(
@@ -157,14 +184,28 @@ async def validate_node(state: DocFlowState) -> DocFlowState:
             model=model,
             redis_client=redis_client,
         )
+    plugin = get_plugin(state["document_type"])
+    fields = state["extraction_results"] or {}
+    evidence = locate_fields(
+        state["raw_text"], fields, plugin, state.get("page_starts")
+    )
     status, reasons = resolve_validation_outcome(
-        validation, settings.confidence_threshold
+        validation,
+        settings.confidence_threshold,
+        extra_reasons=[
+            *evidence_reasons(state["raw_text"], evidence, plugin),
+            *field_reasons(
+                fields, validation.field_scores, plugin, settings.confidence_threshold
+            ),
+        ],
     )
 
     return {
         **state,
         "confidence_score": validation.overall_confidence,
+        "model_confidence": validation.model_confidence,
         "field_confidences": validation.field_scores,
+        "evidence": evidence,
         "review_reasons": reasons,
         "status": status,
         "metrics": metrics,
