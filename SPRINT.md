@@ -70,7 +70,10 @@ Asked for by Pavan outside the v1.1 list. Branch `feat/verified-extraction`.
 - [x] New UI: replay of recorded runs, three sample PDFs, one review screen for desktop
       and phone. *Evidence:* `frontend/components/desk/`, `test_demo_cases.py`; checked in
       a real browser against a local stand-in model. No automated browser test yet.
-- [ ] One live run of each sample against real Groq (the key here had expired).
+- [x] One live run of each sample against real Groq, on three models: clean passed; wrong
+      total and hidden instructions were held on all three.
+- [x] Three models on the 32 documents, one run each. *Evidence:*
+      `evals/results/2026-12-22-*.json`, `docs/evaluation.md`.
 
 ## Previous sprint — Ship v1 (target: 27 Sep 2026, about 17 hours)
 
@@ -547,6 +550,8 @@ in their git history, which is why they are never pushed; the release checklist'
 ---
 
 ## Open polish — lower priority
+
+- [ ] Groq now reports 100 requests a day per model on this key; `LLM_RPD` still says 1000.
 
 - [x] An empty key field no longer passes. An invoice with no supplier, number or total, or a
       contract with no parties, waits for a person (`missing_field:<name>`).
