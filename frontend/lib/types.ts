@@ -4,14 +4,38 @@ export type DocumentStatus = 'pending' | 'processing' | 'completed' | 'failed' |
 
 export type DocumentType = 'invoice' | 'contract';
 
-export interface ExtractionField {
-  value: string | number | null;
-  confidence: number;
-  needs_review: boolean;
+export type FieldValue = string | number | string[] | null | undefined;
+
+export type Fields = Record<string, FieldValue>;
+
+/** Where a value stands in the document text. Offsets are characters. */
+export interface FieldEvidence {
+  status: 'found' | 'ambiguous' | 'not_found' | 'instruction_only' | 'other_label' | 'not_checked';
+  match?: string;
+  /** The field whose label the amount really sits beside. */
+  label_of?: string;
+  quote?: string;
+  line?: number;
+  page?: number;
+  start?: number;
+  end?: number;
+  items?: FieldEvidence[];
 }
 
+export interface DocumentText {
+  text: string;
+  /** Passages that read as orders to the extractor, as [start, end]. */
+  instructions: [number, number][];
+}
+
+/** Fields plus the pipeline's own notes under `_` keys. */
 export interface ExtractionResult {
-  [key: string]: ExtractionField | string | number | null;
+  [key: string]: unknown;
+  _evidence?: Record<string, FieldEvidence>;
+  _field_confidences?: Record<string, number>;
+  _review_reasons?: string[];
+  _model_confidence?: number;
+  _corrections?: Record<string, { from: FieldValue; to: FieldValue }>;
 }
 
 export interface Document {

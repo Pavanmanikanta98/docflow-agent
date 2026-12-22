@@ -105,7 +105,7 @@ def find_embedded_instructions(text: str) -> list[Span]:
 # ---------------------------------------------------------------------------
 
 _NUMBER = re.compile(r"(?<![\d.,'\u2019])(\d(?:[\d.,'\u2019]*\d)?)")
-_GLUED_CURRENCY = re.compile(r"(?<![^\W_])(?:[A-Z]{3}|Rs\.?|US|kr)$")
+_GLUED_CURRENCY = re.compile(r"(?<![^\W_])(?:[A-Z]{3}|Rs\.?|US|kr)\Z")
 _SPACED_NUMBER = re.compile(
     r"(?<![\w.,])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d{1,2})?)(?![\d])"
 )
@@ -139,9 +139,9 @@ def _is_amount(text: str, start: int, end: int) -> bool:
     before, after = text[max(0, start - 6) : start], text[end : end + 2]
     if re.match(r"\s?%|[-/]\w|[^\W\d_]", after):
         return False
-    if re.search(r"\w[-/]$", before):
+    if re.search(r"\w[-/]\Z", before):
         return False
-    if re.search(r"[^\W\d_]$", before):
+    if re.search(r"[^\W\d_]\Z", before):
         return bool(_GLUED_CURRENCY.search(before))
     return True
 

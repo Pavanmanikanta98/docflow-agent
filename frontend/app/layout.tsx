@@ -8,48 +8,29 @@ import { AppTour } from '@/components/AppTour';
 
 // Fonts are files in this repo, not downloads. `next/font/google` fetched them
 // from Google on every build, and one failed fetch failed the build (CI and
-// Vercel). Same families, same Latin subset, same weights as before; Google
-// serves one variable file per style and reuses it across weights.
-const geistSans = localFont({
-  variable: '--font-geist-sans',
-  src: './font-geist.woff2',
+// Vercel). Archivo carries the page and Sometype Mono is only for text read out
+// of a document. Both are variable fonts under the SIL Open Font License.
+const archivo = localFont({
+  variable: '--font-archivo',
+  src: './font-archivo.woff2',
   weight: '100 900',
+  declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
   display: 'swap',
 });
 
-const geistMono = localFont({
-  variable: '--font-geist-mono',
-  src: './font-geist-mono.woff2',
-  weight: '100 900',
+const sometypeMono = localFont({
+  variable: '--font-sometype',
+  src: './font-sometype-mono.woff2',
+  weight: '400 700',
   display: 'swap',
-  adjustFontFallback: false,
-});
-
-const sourceSerif = localFont({
-  variable: '--font-letter-serif',
-  src: [
-    { path: './font-source-serif-4.woff2', weight: '400', style: 'normal' },
-    { path: './font-source-serif-4.woff2', weight: '600', style: 'normal' },
-    { path: './font-source-serif-4-italic.woff2', weight: '400', style: 'italic' },
-    { path: './font-source-serif-4-italic.woff2', weight: '600', style: 'italic' },
-  ],
-  display: 'swap',
-  adjustFontFallback: 'Times New Roman',
-});
-
-const caveat = localFont({
-  variable: '--font-signature',
-  src: [
-    { path: './font-caveat.woff2', weight: '500', style: 'normal' },
-    { path: './font-caveat.woff2', weight: '700', style: 'normal' },
-  ],
-  display: 'swap',
+  preload: false,
   adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
-  title: 'DocFlow | Document Data Extraction',
-  description: 'AI-powered document extraction and review platform',
+  title: 'DocFlow: data from documents, with receipts',
+  description:
+    'Turns invoices and contracts into data, and makes every value point to the line it came from. What cannot be traced waits for a person.',
 };
 
 export default function RootLayout({
@@ -59,12 +40,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${sourceSerif.variable} ${caveat.variable} antialiased min-h-screen flex flex-col bg-slate-50 dark:bg-gray-950 text-slate-900 dark:text-slate-50 transition-colors duration-200`}>
+      <body className={`${archivo.variable} ${sometypeMono.variable} flex min-h-screen flex-col antialiased`}>
         <ThemeRegistry>
           <AppTour>
 
             <Navbar />
-            <main className="flex-1 w-full max-w-7xl mx-auto p-4 md:p-8">
+            <main className="mx-auto w-full max-w-[84rem] flex-1 px-4 pb-20 sm:px-8">
               {children}
             </main>
           </AppTour>

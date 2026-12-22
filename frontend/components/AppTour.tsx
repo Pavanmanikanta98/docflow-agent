@@ -1,116 +1,77 @@
 'use client';
 
-import React from 'react';
+import type { ReactNode } from 'react';
 import { TourProvider, useTour } from '@reactour/tour';
-import { Button } from 'antd';
-import { PlayCircleOutlined } from '@ant-design/icons';
-import { useHydrated } from '@/lib/useHydrated';
 
-const steps = [
+const STEPS = [
   {
-    selector: '[data-tour="logo"]',
-    content: (
-      <div>
-        <strong className="block text-base mb-1">Welcome to DocFlow 👋</strong>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          AI-powered document extraction. Upload an invoice or contract and let our agents extract structured data automatically.
-        </p>
-      </div>
-    ),
+    target: 'logo',
+    title: 'Watch a real run first',
+    body: 'The front page replays recorded runs, including one where the model was fooled.',
   },
   {
-    selector: '[data-tour="nav-upload"]',
-    content: (
-      <div>
-        <strong className="block text-base mb-1">Step 1 — Upload</strong>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Start here. Drag and drop any PDF invoice or contract onto the upload zone.
-        </p>
-      </div>
-    ),
+    target: 'nav-upload',
+    title: 'Then send a document',
+    body: 'Use a sample or your own PDF, PNG or JPG. It is read, extracted and checked.',
   },
   {
-    selector: '[data-tour="nav-documents"]',
-    content: (
-      <div>
-        <strong className="block text-base mb-1">Step 2 — Documents</strong>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Track all uploaded documents here. The status auto-refreshes every 3 seconds so you can watch extraction happen in real time.
-        </p>
-      </div>
-    ),
+    target: 'nav-documents',
+    title: 'Find it again here',
+    body: 'Anything marked "Needs you" was held. Open it to see why, and to fix or reject it.',
   },
   {
-    selector: '[data-tour="theme-toggle"]',
-    content: (
-      <div>
-        <strong className="block text-base mb-1">Light / Dark Mode</strong>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Toggle between light and dark themes instantly — your preference is saved.
-        </p>
-      </div>
-    ),
-  },
-  {
-    selector: '[data-tour="settings"]',
-    content: (
-      <div>
-        <strong className="block text-base mb-1">Usage ⚡</strong>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Track your remaining free extractions here. Need more than the shared demo
-          limit allows? Get in touch about production access.
-        </p>
-      </div>
-    ),
+    target: 'theme-toggle',
+    title: 'Light or dark',
+    body: 'Your choice is remembered on this device.',
   },
 ];
 
-// Button that triggers the tour — rendered inside TourProvider context
+const steps = STEPS.map(({ target, title, body }) => ({
+  selector: `[data-tour="${target}"]`,
+  content: (
+    <div className="text-ink">
+      <strong className="block text-[1.0625rem] font-[640]">{title}</strong>
+      <p className="mt-1 text-[0.9375rem] leading-snug text-soft">{body}</p>
+    </div>
+  ),
+}));
+
+// Rendered inside TourProvider. Hidden on phones, where the menu holds the links.
 function TourTrigger() {
   const { setIsOpen, setCurrentStep } = useTour();
-
   return (
-    <Button
-      type="primary"
-      ghost
-      size="small"
-      icon={<PlayCircleOutlined />}
-      aria-label="Start tour"
+    <button
+      type="button"
+      className="hidden min-h-11 cursor-pointer rounded-md px-2.5 text-[0.9375rem] text-soft hover:bg-desk-deep lg:block"
       onClick={() => {
         setCurrentStep(0);
         setIsOpen(true);
       }}
     >
-      {/* Icon only on phones: the label pushed the theme toggle off screen. */}
-      <span className="hidden sm:inline">Start Tour</span>
-    </Button>
+      Tour
+    </button>
   );
 }
 
-export function AppTour({ children }: { children: React.ReactNode }) {
-  const hydrated = useHydrated();
-
-  if (!hydrated) return <>{children}</>;
-
+export function AppTour({ children }: { children: ReactNode }) {
   return (
     <TourProvider
       steps={steps}
       styles={{
         popover: (base) => ({
           ...base,
-          borderRadius: 12,
+          borderRadius: 6,
           padding: '20px 24px',
+          background: 'var(--sheet)',
+          color: 'var(--ink)',
         }),
-        badge: (base) => ({
-          ...base,
-          background: '#d97706',
-        }),
+        badge: (base) => ({ ...base, background: 'var(--action)', color: 'var(--action-ink)' }),
         dot: (base, state) => ({
           ...base,
-          background: state?.current ? '#d97706' : '#d1d5db',
+          background: state?.current ? 'var(--action)' : 'var(--rule)',
         }),
       }}
-      padding={{ mask: 8, popover: [8, 10] }}
+      padding={{ mask: 6, popover: [8, 10] }}
     >
       {children}
     </TourProvider>

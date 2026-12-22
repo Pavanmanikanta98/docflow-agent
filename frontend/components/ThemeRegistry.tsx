@@ -10,30 +10,22 @@ function AntdThemeProvider({ children }: { children: React.ReactNode }) {
   const { resolvedTheme } = useTheme();
   const hydrated = useHydrated();
 
-  if (!hydrated) {
-    return <div style={{ visibility: 'hidden' }}>{children}</div>;
-  }
+  // Until hydration the theme is unknown, so antd starts light. The page itself
+  // is themed by CSS variables on <html>, so it shows at once and never flashes.
+  const dark = hydrated && resolvedTheme === 'dark';
 
   return (
     <ConfigProvider
       theme={{
-        algorithm:
-          resolvedTheme === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm,
+        algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
-          colorPrimary: '#d97706',
-          colorLink: '#d97706',
-          colorLinkHover: '#b45309',
-          colorLinkActive: '#92400e',
-          borderRadius: 14,
+          colorPrimary: dark ? '#9cc3ff' : '#1f55a5',
+          colorText: dark ? '#e8efe9' : '#17263a',
+          colorBgContainer: dark ? '#263735' : '#fcfdfb',
+          colorBgElevated: dark ? '#263735' : '#fcfdfb',
+          borderRadius: 6,
           fontFamily: 'inherit',
-          ...(resolvedTheme === 'dark'
-            ? { colorBgContainer: '#0f172a', colorBgElevated: '#0f172a' }
-            : {}),
-        },
-        components: {
-          Button: { controlHeight: 40, fontWeight: 500 },
-          Card: { borderRadiusLG: 20 },
-          Table: { borderRadius: 16 },
+          fontSize: 15,
         },
       }}
     >
@@ -45,7 +37,7 @@ function AntdThemeProvider({ children }: { children: React.ReactNode }) {
 export function ThemeRegistry({ children }: { children: React.ReactNode }) {
   return (
     <NextThemesProvider attribute="class" defaultTheme="system" enableSystem>
-      <AntdRegistry>
+      <AntdRegistry layer>
         <AntdThemeProvider>{children}</AntdThemeProvider>
       </AntdRegistry>
     </NextThemesProvider>

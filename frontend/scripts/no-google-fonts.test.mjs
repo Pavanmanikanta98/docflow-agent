@@ -40,7 +40,7 @@ test('no code imports next/font/google', () => {
 test('every font file the layout names exists', () => {
   const layout = readFileSync(join(root, 'app', 'layout.tsx'), 'utf8');
   const files = [...layout.matchAll(/'\.\/(font-[\w-]+\.woff2)'/g)].map((m) => m[1]);
-  assert.ok(files.length >= 5, 'layout.tsx should name its local font files');
+  assert.ok(files.length >= 2, 'layout.tsx should name its local font files');
   for (const file of files) {
     assert.ok(statSync(join(root, 'app', file)).size > 1000, `${file} is missing or empty`);
   }

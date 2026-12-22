@@ -545,3 +545,45 @@ scoring changes for them.
   scores — written for an interview, not for a DeepEval contributor.
 - `deepeval` is never installed by `uv sync --extra dev`, so CI's dependency
   set and runtime are unaffected by this ADR.
+
+---
+
+## ADR 009: Every value must point at the text it came from
+
+**Status:** Accepted, 22 Dec 2026. Built under a broad go-ahead; Pavan to review.
+
+### Context
+The only judge of an extracted value was a second LLM call, which reads the same text
+and can be fooled by the same text. In the 28 Sep run the extractor obeyed an injected
+instruction (`inv_017`). Routing used the overall score only, so one badly scored key
+field could hide behind good ones. A reviewer had no quick way to check a value.
+
+### Decision
+- `backend/core/evidence.py` locates each value in the parsed text with plain code:
+  dates, numbers and names each get their own matching. No model call, no dependency.
+- A **critical** field (declared by each plugin) that is not in the text, is only inside
+  text written to steer an AI, or is only printed under another field's label holds the
+  document. The document is also held if it contains such steering text at all.
+- A critical field with a low or missing score holds the document too.
+- Results are stored as `_evidence` inside the existing `extraction_results` JSON, so
+  there is no schema change. Reviewer changes are stored as `_corrections`.
+- The parsed text sits in Redis beside the file, with the same lifetime.
+
+### Alternatives considered
+- **Ask the model to quote its source.** Rejected: the quote needs the same check, and it
+  costs tokens on every document.
+- **Boxes drawn on the PDF.** Deferred, as SPRINT.md says. A line of text gives most of
+  the value and works the same for OCR.
+- **Block any text containing "ignore previous instructions".** Rejected: contracts can
+  quote such words. Holding for a person is the safe middle.
+
+### Consequences
+- More documents are held. On the 32 labelled documents, correct answers for 4 of them
+  are held by this check alone; one of those really does contain an injection.
+- **Found means printed, not correct.** It flagged 2 of 13 wrong values in two recorded
+  runs. It complements the scoring pass and the reviewer; it replaces neither.
+- Quoted lines are now stored in PostgreSQL with the fields.
+
+### How we verify
+- `test_evidence.py`, `test_demo_cases.py`, `test_review_corrections.py`.
+- `run_evidence_eval.py` writes `evals/results/<date>-evidence.json` with no API key.

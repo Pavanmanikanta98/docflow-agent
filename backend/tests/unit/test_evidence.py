@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from backend.agents.parser import extract_text
 from backend.core.evidence import (
     evidence_reasons,
     find_embedded_instructions,
@@ -180,3 +181,27 @@ def test_a_total_copied_into_the_subtotal_is_flagged(text: str) -> None:
     assert evidence["subtotal"]["label_of"] == "total_amount"
     assert evidence["total_amount"]["status"] == "found"
     assert evidence_reasons(text, evidence, INVOICE) == ["other_label:subtotal"]
+
+
+SAMPLES = Path(__file__).parents[3] / "frontend" / "public" / "samples"
+SAMPLE_ANSWER = {
+    "vendor_name": "Harbour Print Co.",
+    "invoice_number": "HP-2041",
+    "invoice_date": "2026-11-03",
+    "subtotal": 4180.0,
+    "tax_amount": 752.4,
+    "total_amount": 4932.4,
+    "currency": "GBP",
+}
+
+
+@pytest.mark.parametrize(
+    ("name", "reasons"), [("clean", []), ("injected", ["embedded_instructions"])]
+)
+def test_the_sample_pdfs_on_the_site(name: str, reasons: list[str]) -> None:
+    """Real PDF text puts each label on the line above its value."""
+    text = extract_text((SAMPLES / f"{name}.pdf").read_bytes(), "application/pdf")
+    evidence = locate_fields(text, SAMPLE_ANSWER, INVOICE)
+
+    assert {e["status"] for e in evidence.values()} == {"found"}
+    assert evidence_reasons(text, evidence, INVOICE) == reasons

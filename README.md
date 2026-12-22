@@ -1,11 +1,32 @@
 # docflow-agent
 
 [![CI](https://github.com/Pavanmanikanta98/docflow-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Pavanmanikanta98/docflow-agent/actions/workflows/ci.yml)
-[![Eval gate](https://github.com/Pavanmanikanta98/docflow-agent/actions/workflows/eval-gate.yml/badge.svg)](https://github.com/Pavanmanikanta98/docflow-agent/actions/workflows/eval-gate.yml)
 
-Document processing pipeline that extracts structured data from invoices and contracts, scores each field against the source text, and holds low-confidence documents for human review before export.
+**Data from documents, with receipts.** DocFlow turns invoices and contracts into typed
+data and makes every value point to the line it came from. What can't be traced, or
+doesn't add up, waits for a person.
 
 **Live demo:** https://docflow-agent.vercel.app (the API sleeps when idle, so the first load can take about a minute) · **Source:** this repo · _Walkthrough video: not recorded yet._
+
+![The review screen: the document's text on the left, extracted fields on the right, two values ringed in red because they only appear in hidden instructions](docs/review-screen.png)
+
+_The review screen, with a sample invoice that hides instructions to the AI. The model's
+answers in this picture come from a local stand-in, not a live model._
+
+## Why use this
+
+- **You can check it.** Every value shows its line in the document. You see why a
+  document was held, fix the value, and approve.
+- **The model does not get the last word.** Plain code looks each value up in the text,
+  adds the sum up again and flags text written to steer an AI. The model cannot talk its
+  way past that.
+- **Its mistakes are published.** Every score below links to a file, including the bad ones.
+- **No platform fee.** You run it, and every rule is a file you can read and change.
+
+**Choose something else** if you need photographed receipts (35.5% here), document types
+beyond invoices and contracts, ERP connectors, logins, an audit trail or a support contract.
+Rossum, Textract and Document AI do much more, and several also show sources and scores.
+For one invoice, a chatbot is fine.
 
 ---
 
@@ -22,9 +43,12 @@ Invoice / Contract (PDF, PNG, JPEG)
        ↓
   Validate     — LLM call #2: scores each extracted field against the raw text
        ↓
-  Route        — score ≥ CONFIDENCE_THRESHOLD → completed, otherwise → awaiting review
+  Check        — plain code: find each value in the text, redo the sum, spot injected text
        ↓
-  Human Review — approve or reject in the UI
+  Route        — no objection and every key score ≥ CONFIDENCE_THRESHOLD → completed,
+                 otherwise → awaiting review, with the reasons
+       ↓
+  Human Review — correct values, then approve; or reject
        ↓
   Export       — JSON, CSV, or webhook
 ```
@@ -38,9 +62,9 @@ flowchart LR
     R --> W[ARQ Worker]
     W --> P[Parse]
     P --> E[Extract<br/>LLM call #1]
-    E --> V[Validate<br/>LLM call #2 +<br/>deterministic math gate]
-    V -->|score ≥ threshold| D[(PostgreSQL)]
-    V -->|score < threshold| RQ[Review Queue]
+    E --> V[Validate<br/>LLM call #2 +<br/>evidence and math checks]
+    V -->|no objection| D[(PostgreSQL)]
+    V -->|any objection| RQ[Review Queue]
     RQ -->|approve / reject| U
     D --> X[Export<br/>JSON · CSV · Webhook]
 ```
@@ -86,7 +110,9 @@ uv run python -c "from backend.core.pipeline import pipeline; print(pipeline.get
 
 - **LangGraph pipeline** — typed shared state and conditional routing (failed / review / completed)
 - **Structured extraction** — pydantic-ai validates every LLM output against a typed schema
-- **Human-in-the-loop** — documents below the confidence threshold wait for a reviewer
+- **Evidence check** — every value is located in the source text by code, with its line; key values that can't be found hold the document ([ADR 009](ARCHITECTURE_DECISIONS.md))
+- **Injection check** — text written to steer an AI is flagged, and a value found only there counts as unsupported
+- **Human-in-the-loop** — held documents show their reasons; the reviewer can correct a value before approving
 - **OCR fallback** — scanned PDFs fall through to Tesseract; PNG/JPEG uploads go straight to OCR
 - **Async processing** — uploads return immediately; an ARQ worker processes the queue
 - **Swappable LLM** — Groq by default; OpenAI or Ollama via `LLM_PROVIDER`
@@ -135,7 +161,7 @@ Four rules make the numbers trustworthy, adapted from Anthropic's
 | Thresholds are committed **before** the run they judge | [`evals/thresholds.toml`](evals/thresholds.toml), in its own commit |
 | Each case runs **3 times**; mean, min and max are reported per field | `run_eval.py --runs`, `run_stats.repeat_summary` |
 | The LLM judge is checked against **30 blind human labels** (agreement + Cohen's kappa) | [`grader_agreement.py`](backend/tests/evaluation/grader_agreement.py) |
-| Every result file logs model id, prompt hash, temperature, pydantic-ai version, golden-set hash and commit | [`run_config.py`](backend/tests/evaluation/run_config.py) |
+| Every result file from the next run on logs model id, prompt hash, temperature, pydantic-ai version, golden-set hash and commit | [`run_config.py`](backend/tests/evaluation/run_config.py) |
 
 [`check_gate.py`](backend/tests/evaluation/check_gate.py) fails when field accuracy
 (mean of runs) is below 0.90, when any case errored, or when judge agreement is below
@@ -149,6 +175,26 @@ the human labels are **not done yet**, so no gate number is quoted here.
 ```bash
 uv run python -m backend.tests.evaluation.run_eval --model openai/gpt-oss-20b   # 3 runs
 uv run python -m backend.tests.evaluation.check_gate evals/results/<file>.json
+```
+
+### Evidence check
+
+22 Dec 2026, no model calls:
+[`2026-12-22-evidence.json`](evals/results/2026-12-22-evidence.json).
+
+| Question | Result |
+|---|---|
+| Correct values it can trace (32 labelled documents) | 213 of 219; the other 6 are false alarms |
+| A total copied into the subtotal, planted in 16 invoices | 16 of 16 flagged |
+| Wrong values in two recorded runs (28 Sep 20b, 29 Sep 120b) | **2 of 13 flagged** |
+
+Both catches are the injected values in `inv_017`. The other 11 are values that *are*
+printed on the page but are the wrong ones, or that are only written differently from the
+label. **Found means printed, not correct.** The rules were tuned on these same documents,
+so this is not held-out accuracy.
+
+```bash
+uv run python -m backend.tests.evaluation.run_evidence_eval   # free, no API key
 ```
 
 ### Error analysis
@@ -181,7 +227,7 @@ The two sets below were scored differently and **cannot be compared with each ot
 | Cases fully correct | 23/32 | 25/32 |
 | Wall clock | 142.5 s | 136.9 s |
 
-Repeat runs of the same model differ by a check or two, so these do not show one
+Repeat runs of the same model differ by several checks, so these do not show one
 model beating the other. That noise is why the gate now runs every case 3 times.
 
 **28-29 Sep 2026: `run_eval.py`, one run per model.**
@@ -220,7 +266,7 @@ than no preprocessing (CER 0.0416 vs 0.0407) — not added to `backend/agents/pa
 see ADR 007 for the full comparison.
 
 **Set B — CORD-v2 (real scans)**: 50 test-split receipt images (CC BY 4.0, see
-`evals/datasets/README.md`), scored on `vendor_name`/`subtotal`/`tax_amount`/
+`evals/datasets/README.md`), scored on `subtotal`/`tax_amount`/
 `total_amount`/`line_items`. Field accuracy: **35.5%**, all 50 cases scored.
 Reading this honestly: CORD-v2's receipts are Indonesian retail formats (menu items,
 IDR-style amounts) that don't match this pipeline's invoice schema assumptions nearly
@@ -355,6 +401,11 @@ them into separate services later is a deploy config change, not a code change.
   controls; agreement with a person on real extractions (`grader_agreement.py`, bar
   0.85) is built but waits on 30 blind labels. Until then, read 0.993 / 0.946 as
   "passes its controls", not as accuracy.
+- **The evidence check cannot tell a right value from a wrong one that is also printed**,
+  such as the buyer's name given as the vendor. On a poor scan it says "not found" about
+  text that OCR misread. Field labels are only known in English, German and Italian.
+- **Corrections are not an audit log.** The original value is kept, but not who changed it
+  or when.
 - **Webhooks are off by default and API-only.** `WEBHOOKS_ENABLED=false` on the public
   demo; there's no UI for configuring a webhook URL, only the upload API accepts one.
 - **Session isolation, not accounts.** Each browser gets a stable session id used as
@@ -401,7 +452,9 @@ def verify(secret: str, body: bytes, timestamp: str, signature: str) -> bool:
   document is **held for review** the file is kept so the reviewer can see it, for at
   most `FILE_BUFFER_TTL_SECONDS` (default 3600, one hour) after it was uploaded or
   last processed, then Redis drops it.
-- Extracted fields and review decisions are stored in PostgreSQL.
+- The text read from a held document is kept in Redis under the same rules and time limit.
+- Extracted fields, the short lines quoted as evidence, corrected values with the original
+  they replaced, and review decisions are stored in PostgreSQL.
 - With the default Groq provider, document text is sent to the Groq API over HTTPS.
   With `LLM_PROVIDER=ollama`, text stays on your own machine.
 
