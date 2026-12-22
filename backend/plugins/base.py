@@ -39,6 +39,25 @@ class DocumentPlugin(ABC):
         """
         return {}
 
+    @property
+    def critical_fields(self) -> tuple[str, ...]:
+        """Fields nobody should pay or sign on without support (ADR 009).
+
+        A low score, a missing score, or a value that is not in the document
+        holds the document for review when it happens to one of these.
+        """
+        return ()
+
+    @property
+    def summarised_fields(self) -> frozenset[str]:
+        """Fields the model writes in its own words, so there is no text to find."""
+        return frozenset()
+
+    @property
+    def evidence_labels(self) -> dict[str, tuple[str, ...]]:
+        """Words printed next to a field, to choose between repeated values."""
+        return {}
+
     def merge_policy_for(self, field: str) -> MergePolicy:
         return self.merge_policy.get(field, "first_non_null")
 

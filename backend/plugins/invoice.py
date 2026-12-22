@@ -78,6 +78,34 @@ class InvoicePlugin(DocumentPlugin):
         }
 
     @property
+    def critical_fields(self) -> tuple[str, ...]:
+        return (
+            "vendor_name",
+            "invoice_number",
+            "subtotal",
+            "tax_amount",
+            "total_amount",
+        )
+
+    @property
+    def evidence_labels(self) -> dict[str, tuple[str, ...]]:
+        return {
+            "vendor_name": ("from", "vendor", "seller", "supplier"),
+            "invoice_number": ("invoice", "number", "no", "ref", "rechnung"),
+            "invoice_date": ("date", "issued", "dated", "datum", "data"),
+            "due_date": ("due", "pay by", "payable", "fällig", "scadenza"),
+            "subtotal": (
+                "subtotal", "sub-total", "sub total", "net", "netto",
+                "zwischensumme", "imponibile",
+            ),
+            "tax_amount": ("tax", "vat", "gst", "mwst", "iva"),
+            "total_amount": (
+                "total", "amount due", "balance due", "gesamt", "gesamtbetrag",
+                "totale",
+            ),
+        }  # fmt: skip
+
+    @property
     def system_prompt(self) -> str:
         return (
             "You are a document extraction specialist. "

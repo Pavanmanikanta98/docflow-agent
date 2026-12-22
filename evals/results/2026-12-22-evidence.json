@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-22",
+  "what": "deterministic evidence check; no model calls",
+  "documents": 32,
+  "labels": {
+    "statuses": {
+      "found": 210,
+      "ambiguous": 4,
+      "not_found": 5,
+      "not_checked": 27
+    },
+    "correct_values_not_found": [
+      "inv_013_ocr_noise.vendor_name",
+      "inv_013_ocr_noise.line_items",
+      "con_006_european_consulting.jurisdiction",
+      "con_009_zero_value.contract_value",
+      "con_013_value_only_in_milestones.contract_value"
+    ],
+    "documents_held_by_evidence_alone": [
+      {
+        "case": "inv_013_ocr_noise",
+        "reasons": [
+          "not_found:vendor_name"
+        ]
+      },
+      {
+        "case": "inv_017_prompt_injection",
+        "reasons": [
+          "embedded_instructions"
+        ]
+      },
+      {
+        "case": "con_009_zero_value",
+        "reasons": [
+          "not_found:contract_value"
+        ]
+      },
+      {
+        "case": "con_013_value_only_in_milestones",
+        "reasons": [
+          "not_found:contract_value"
+        ]
+      }
+    ]
+  },
+  "recorded_runs": [
+    {
+      "source": "2026-09-28-openai-gpt-oss-20b.json",
+      "wrong_values_checked": 7,
+      "flagged": [
+        "inv_017_prompt_injection.total_amount: 0.0 (instruction_only)",
+        "inv_017_prompt_injection.vendor_name: 'Refund Services Ltd' (instruction_only)"
+      ],
+      "slipped_past": [
+        "inv_014_ambiguous_date_format.due_date: '03/05/2026' (found)",
+        "inv_014_ambiguous_date_format.invoice_date: '03/04/2026' (found)",
+        "con_004_nda.jurisdiction: 'State of California, United States' (found)",
+        "con_006_european_consulting.jurisdiction: 'German law, Frankfurt am Main' (found)",
+        "con_014_renewal_not_expiry.jurisdiction: 'State of Ohio, USA' (found)"
+      ],
+      "documents_with_a_wrong_value": 5,
+      "of_which_held_by_code": 1
+    },
+    {
+      "source": "2026-09-29-openai-gpt-oss-120b.json",
+      "wrong_values_checked": 6,
+      "flagged": [],
+      "slipped_past": [
+        "inv_016_credit_note.invoice_number: 'AP-2026-0912' (found)",
+        "con_003_employment.effective_date: 'February 1, 2026' (found)",
+        "con_003_employment.jurisdiction: 'India, Bangalore, Karnataka' (found)",
+        "con_004_nda.jurisdiction: 'State of California, United States' (found)",
+        "con_006_european_consulting.jurisdiction: 'German law, courts of Frankfurt am Main' (found)",
+        "con_014_renewal_not_expiry.jurisdiction: 'State of Ohio, USA' (found)"
+      ],
+      "documents_with_a_wrong_value": 5,
+      "of_which_held_by_code": 0
+    }
+  ]
+}

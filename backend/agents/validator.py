@@ -1,8 +1,9 @@
 """Agent 3: per-field confidence scoring.
 
-Takes raw text + extracted field values from Agent 2.
-Independently verifies each field against the source text.
-This prevents the LLM from grading its own extraction work.
+Takes raw text + extracted field values from Agent 2 and scores each field
+against the source text in a separate call. It is the same model by default, so
+this is a second look, not an independent judge. The checks that do not depend
+on a model are check_arithmetic below and backend/core/evidence.py.
 """
 
 from typing import Any
@@ -75,6 +76,10 @@ class ValidatorOutput(BaseModel):
         description=(
             "Optional pipeline status override for hard gates (e.g. 'human_review')."
         ),
+    )
+    model_confidence: float | None = Field(
+        None,
+        description="The model's own overall score, kept when a gate overrides it.",
     )
     review_reasons: list[str] = Field(
         default_factory=list,
@@ -224,6 +229,7 @@ async def validate_fields(
     output = ValidatorOutput(
         field_scores=scores.field_scores,
         overall_confidence=scores.overall_confidence,
+        model_confidence=scores.overall_confidence,
     )
 
     # Deterministic gate: arithmetic beats the model's own confidence.

@@ -15,6 +15,8 @@ from backend.core.chunk_state import (
     clear_chunk_state,
     get_all_chunk_results,
     get_chunk_text,
+    get_full_raw_text,
+    get_page_starts,
     get_total_chunks,
     start_chunked_document,
     store_chunk_result,
@@ -22,9 +24,20 @@ from backend.core.chunk_state import (
 from backend.core.chunking import should_chunk, split_pages_into_chunks
 from backend.core.config import settings
 from backend.core.db import SessionLocal, redis_client
-from backend.core.file_buffer import buffer_key, keep_for_review_or_release, release
+from backend.core.evidence import evidence_reasons, locate_fields, page_starts_for
+from backend.core.file_buffer import (
+    buffer_key,
+    keep_for_review_or_release,
+    release,
+    store_text,
+)
 from backend.core.llm import llm_client
-from backend.core.pipeline import DocFlowState, pipeline, resolve_validation_outcome
+from backend.core.pipeline import (
+    DocFlowState,
+    field_reasons,
+    pipeline,
+    resolve_validation_outcome,
+)
 from backend.core.token_budget import (
     CapacityWaitError,
     clear_capacity_wait,
@@ -148,6 +161,10 @@ async def process_document(ctx: dict, document_id: int) -> None:
                 "No text could be extracted (text layer and OCR both empty)"
             )
 
+        # The reviewer reads this next to the fields; same time limit as the file.
+        store_text(redis_client, document_id, full_raw_text)
+        page_starts = page_starts_for(pages)
+
         plugin = get_plugin(doc.document_type)
         estimated_tokens = estimate_tokens(
             [
@@ -172,6 +189,7 @@ async def process_document(ctx: dict, document_id: int) -> None:
                 document_id,
                 ["\n".join(chunk_pages) for chunk_pages in chunks],
                 full_raw_text,
+                page_starts,
             )
             from backend.queue.jobs import enqueue_process_document_chunk
 
@@ -189,6 +207,7 @@ async def process_document(ctx: dict, document_id: int) -> None:
             "mime_type": doc.document_mime_type,
             "file_bytes": file_bytes,
             "raw_text": full_raw_text,
+            "page_starts": page_starts,
             "extraction_results": None,
             "confidence_score": None,
             "field_confidences": None,
@@ -221,6 +240,10 @@ async def process_document(ctx: dict, document_id: int) -> None:
         extraction_results = result["extraction_results"] or {}
         if result.get("field_confidences"):
             extraction_results["_field_confidences"] = result["field_confidences"]
+        if result.get("evidence"):
+            extraction_results["_evidence"] = result["evidence"]
+        if result.get("model_confidence") is not None:
+            extraction_results["_model_confidence"] = result["model_confidence"]
         if result.get("review_reasons"):
             extraction_results["_review_reasons"] = result["review_reasons"]
         if result.get("metrics"):
@@ -377,6 +400,14 @@ async def process_document_chunk(ctx: dict, document_id: int, chunk_index: int) 
         if math_reasons:
             overall_confidence = 0.0
 
+        full_text = get_full_raw_text(redis_client, document_id)
+        evidence = locate_fields(
+            full_text,
+            merge_result.fields,
+            plugin,
+            get_page_starts(redis_client, document_id),
+        )
+
         validation = ValidatorOutput(
             field_scores=merged_field_scores,
             overall_confidence=overall_confidence,
@@ -386,7 +417,16 @@ async def process_document_chunk(ctx: dict, document_id: int, chunk_index: int) 
         status, reasons = resolve_validation_outcome(
             validation,
             settings.confidence_threshold,
-            extra_reasons=merge_result.conflict_reasons,
+            extra_reasons=[
+                *merge_result.conflict_reasons,
+                *evidence_reasons(full_text, evidence, plugin),
+                *field_reasons(
+                    merge_result.fields,
+                    merged_field_scores,
+                    plugin,
+                    settings.confidence_threshold,
+                ),
+            ],
         )
 
         clear_capacity_wait(redis_client, document_id)
@@ -396,6 +436,8 @@ async def process_document_chunk(ctx: dict, document_id: int, chunk_index: int) 
             extraction_results["_field_confidences"] = merged_field_scores
         if reasons:
             extraction_results["_review_reasons"] = reasons
+        if evidence:
+            extraction_results["_evidence"] = evidence
         if merge_result.provenance:
             extraction_results["_field_provenance"] = merge_result.provenance
 

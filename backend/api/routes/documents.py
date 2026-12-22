@@ -23,7 +23,8 @@ from backend.api.deps import (
 )
 from backend.core.config import settings
 from backend.core.connectors import WebhookURLRejectedError, validate_webhook_url
-from backend.core.file_buffer import buffer_key, store
+from backend.core.evidence import find_embedded_instructions
+from backend.core.file_buffer import buffer_key, read_text, store
 from backend.core.token_budget import (
     get_capacity_wait_estimated_start,
     get_capacity_wait_estimated_starts,
@@ -32,6 +33,7 @@ from backend.models.db import Document, DocumentStatus
 from backend.models.schemas import Document as DocumentSchema
 from backend.models.schemas import (
     DocumentListResponse,
+    DocumentTextResponse,
     DocumentUploadResponse,
 )
 from backend.queue.jobs import enqueue_process_document
@@ -192,3 +194,18 @@ async def download_document_file(
         )
 
     return Response(content=file_bytes, media_type=doc.document_mime_type)
+
+
+@router.get("/{document_id}/text", response_model=DocumentTextResponse)
+async def get_document_text(
+    doc: Document = Depends(get_owned_document),
+    redis: Redis = Depends(get_redis),
+) -> DocumentTextResponse:
+    """The text the model was given. Evidence offsets point into it."""
+    text = read_text(redis, doc.id)
+    if text is None:
+        raise HTTPException(status_code=404, detail="Document text is no longer kept")
+    return DocumentTextResponse(
+        text=text,
+        instructions=[(s.start, s.end) for s in find_embedded_instructions(text)],
+    )
