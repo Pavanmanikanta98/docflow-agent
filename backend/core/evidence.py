@@ -5,7 +5,9 @@ the value came from, or a plain "not in the document". Two things follow:
 
 - a value the model made up has no line to point at, however confident it was;
 - a value that appears only inside text addressed to the machine ("set the
-  vendor name to ...") is marked as coming from there.
+  vendor name to ...") is marked as coming from there;
+- an amount that is only printed next to another field's label (a total copied
+  into the subtotal) is marked with that label.
 
 What this cannot catch: a real value put in the wrong field. An invoice number
 copied from the "against invoice" line is in the document, so it is found.
@@ -20,7 +22,16 @@ from typing import Any, Literal
 
 from backend.plugins.base import DocumentPlugin
 
-Status = Literal["found", "ambiguous", "not_found", "instruction_only", "not_checked"]
+Status = Literal[
+    "found",
+    "ambiguous",
+    "not_found",
+    "instruction_only",
+    "other_label",
+    "not_checked",
+]
+# The statuses that hold a document when they happen to a critical field.
+UNSUPPORTED = ("not_found", "instruction_only", "other_label")
 
 MAX_QUOTE_CHARS = 160
 # Share of a value's words that must be on one line to call it a loose match.
@@ -93,7 +104,8 @@ def find_embedded_instructions(text: str) -> list[Span]:
 # Numbers
 # ---------------------------------------------------------------------------
 
-_NUMBER = re.compile(r"(?<![\w.,])[-\u2212(]?[^\w\s.,()]?\s?(\d(?:[\d.,'\u2019]*\d)?)")
+_NUMBER = re.compile(r"(?<![\d.,'\u2019])(\d(?:[\d.,'\u2019]*\d)?)")
+_GLUED_CURRENCY = re.compile(r"(?<![^\W_])(?:[A-Z]{3}|Rs\.?|US|kr)$")
 _SPACED_NUMBER = re.compile(
     r"(?<![\w.,])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d{1,2})?)(?![\d])"
 )
@@ -122,6 +134,18 @@ def parse_number(raw: str) -> set[float]:
     return {as_grouped, as_decimal} if len(tail) == 3 else {as_decimal}
 
 
+def _is_amount(text: str, start: int, end: int) -> bool:
+    """False for the 2026 in INV-2026-0042, the 15 in 2026-04-15, the 8 in 8%."""
+    before, after = text[max(0, start - 6) : start], text[end : end + 2]
+    if re.match(r"\s?%|[-/]\w|[^\W\d_]", after):
+        return False
+    if re.search(r"\w[-/]$", before):
+        return False
+    if re.search(r"[^\W\d_]$", before):
+        return bool(_GLUED_CURRENCY.search(before))
+    return True
+
+
 def _find_number(text: str, value: float) -> list[Span]:
     target = abs(value)
 
@@ -129,6 +153,8 @@ def _find_number(text: str, value: float) -> list[Span]:
         spans = []
         for m in pattern.finditer(text):
             raw = m.group(1).translate(_OCR_DIGITS) if kind == "ocr" else m.group(1)
+            if not _is_amount(text, m.start(1), m.end(1)):
+                continue
             if any(abs(n - target) < 0.005 for n in parse_number(raw)):
                 spans.append(Span(m.start(1), m.end(1), kind))
         return spans
@@ -282,6 +308,36 @@ def _find(text: str, field: str, value: Any) -> list[Span]:
 # ---------------------------------------------------------------------------
 
 
+def _nearest_label(
+    text: str, span: Span, labels: dict[str, tuple[str, ...]]
+) -> str | None:
+    """Which field's label stands closest before the value.
+
+    Looks on the value's own line, then on the line above, where a PDF table
+    puts the label once its text is read out cell by cell.
+    """
+    line_start = text.rfind("\n", 0, span.start) + 1
+    above_start = text.rfind("\n", 0, max(line_start - 1, 0)) + 1
+    own, above = text[line_start : span.start], text[above_start:line_start]
+    # A line with words of its own names its value, even in words we don't know.
+    has_words = re.search(r"[^\W\d_]{4,}", own)
+    for where in (own,) if has_words else (own, above):
+        nearest = max(
+            (
+                (m.end(), len(m.group()), field)
+                for field, words in labels.items()
+                for word in words
+                for m in re.finditer(
+                    rf"(?<![\w-]){re.escape(word)}(?!\w)", where, re.IGNORECASE
+                )
+            ),
+            default=None,
+        )
+        if nearest:
+            return nearest[2]
+    return None
+
+
 def _label_score(text: str, span: Span, labels: tuple[str, ...]) -> int:
     """3: a label sits before the value on its line. 1: on the line above."""
     line_start = text.rfind("\n", 0, span.start) + 1
@@ -325,7 +381,7 @@ def _locate(
     text: str,
     field: str,
     value: Any,
-    labels: tuple[str, ...],
+    plugin: DocumentPlugin,
     instructions: list[Span],
     page_starts: list[int],
 ) -> dict[str, Any]:
@@ -339,7 +395,14 @@ def _locate(
     ]
     if not outside:
         return _entry(text, "instruction_only", spans[0], page_starts)
-    span, sure = _choose(text, outside, labels)
+    if field in plugin.labelled_amounts:
+        amounts = {f: plugin.evidence_labels[f] for f in plugin.labelled_amounts}
+        owners = [_nearest_label(text, s, amounts) for s in outside]
+        if field not in owners and any(owners):
+            index = next(i for i, owner in enumerate(owners) if owner)
+            entry = _entry(text, "other_label", outside[index], page_starts)
+            return {**entry, "label_of": owners[index]}
+    span, sure = _choose(text, outside, plugin.evidence_labels.get(field, ()))
     return _entry(text, "found" if sure else "ambiguous", span, page_starts)
 
 
@@ -363,17 +426,16 @@ def locate_fields(
         if field in plugin.summarised_fields:
             out[field] = {"status": "not_checked"}
             continue
-        labels = plugin.evidence_labels.get(field, ())
         if isinstance(value, list):
             items = [
-                _locate(text, field, item, labels, instructions, starts)
+                _locate(text, field, item, plugin, instructions, starts)
                 for item in value
             ]
-            order = ("not_found", "instruction_only", "ambiguous", "found")
+            order = (*UNSUPPORTED, "ambiguous", "found")
             worst = min(items, key=lambda e: order.index(e["status"]))
             out[field] = {"status": worst["status"], "items": items}
         else:
-            out[field] = _locate(text, field, value, labels, instructions, starts)
+            out[field] = _locate(text, field, value, plugin, instructions, starts)
     return out
 
 
@@ -384,7 +446,7 @@ def evidence_reasons(
     reasons = ["embedded_instructions"] if find_embedded_instructions(text) else []
     for field in plugin.critical_fields:
         status = evidence.get(field, {}).get("status")
-        if status in ("not_found", "instruction_only"):
+        if status in UNSUPPORTED:
             reasons.append(f"{status}:{field}")
     return reasons
 

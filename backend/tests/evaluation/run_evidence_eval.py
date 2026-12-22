@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.agents.validator import check_arithmetic
-from backend.core.evidence import evidence_reasons, locate_fields
+from backend.core.evidence import UNSUPPORTED, evidence_reasons, locate_fields
 from backend.plugins import get_plugin
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -31,7 +31,7 @@ RECORDED_RUNS = (
     "2026-09-28-openai-gpt-oss-20b.json",
     "2026-09-29-openai-gpt-oss-120b.json",
 )
-FLAGGED = ("not_found", "instruction_only")
+FLAGGED = UNSUPPORTED
 
 
 def load_golden() -> dict[str, tuple[str, dict[str, Any]]]:
@@ -74,7 +74,7 @@ def measure_labels(cases: dict[str, tuple[str, dict[str, Any]]]) -> dict[str, An
             held.append({"case": case_id, "reasons": reasons})
     return {
         "statuses": dict(statuses),
-        "correct_values_not_found": missed,
+        "correct_values_flagged": missed,
         "documents_held_by_evidence_alone": held,
     }
 
@@ -111,6 +111,28 @@ def measure_run(
     }
 
 
+def measure_copied_total(
+    cases: dict[str, tuple[str, dict[str, Any]]],
+) -> dict[str, Any]:
+    """The most common recorded error (docs/error-analysis.md), done on purpose.
+
+    On every invoice where it would be wrong, put the total into the subtotal.
+    """
+    tried, missed = 0, []
+    plugin = get_plugin("invoice")
+    for case_id, (kind, case) in cases.items():
+        expected = case["expected"]
+        total = expected.get("total_amount")
+        if kind != "invoice" or total in (None, expected.get("subtotal")):
+            continue
+        tried += 1
+        copied = {**expected, "subtotal": total}
+        entry = locate_fields(case["input"], copied, plugin)["subtotal"]
+        if entry["status"] not in FLAGGED:
+            missed.append(case_id)
+    return {"invoices": tried, "flagged": tried - len(missed), "missed": missed}
+
+
 def main() -> None:
     cases = load_golden()
     report = {
@@ -118,6 +140,7 @@ def main() -> None:
         "what": "deterministic evidence check; no model calls",
         "documents": len(cases),
         "labels": measure_labels(cases),
+        "total_copied_into_subtotal": measure_copied_total(cases),
         "recorded_runs": [measure_run(RESULTS / r, cases) for r in RECORDED_RUNS],
     }
     out = RESULTS / f"{report['date']}-evidence.json"

@@ -58,6 +58,14 @@ class DocumentPlugin(ABC):
         """Words printed next to a field, to choose between repeated values."""
         return {}
 
+    @property
+    def labelled_amounts(self) -> tuple[str, ...]:
+        """Amounts that sit beside a label of their own when they are printed.
+
+        Used to notice one amount copied into another's field.
+        """
+        return ()
+
     def merge_policy_for(self, field: str) -> MergePolicy:
         return self.merge_policy.get(field, "first_non_null")
 

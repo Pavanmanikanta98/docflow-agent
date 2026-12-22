@@ -88,6 +88,10 @@ class InvoicePlugin(DocumentPlugin):
         )
 
     @property
+    def labelled_amounts(self) -> tuple[str, ...]:
+        return ("subtotal", "tax_amount", "total_amount")
+
+    @property
     def evidence_labels(self) -> dict[str, tuple[str, ...]]:
         return {
             "vendor_name": ("from", "vendor", "seller", "supplier"),
@@ -100,8 +104,8 @@ class InvoicePlugin(DocumentPlugin):
             ),
             "tax_amount": ("tax", "vat", "gst", "mwst", "iva"),
             "total_amount": (
-                "total", "amount due", "balance due", "gesamt", "gesamtbetrag",
-                "totale",
+                "total", "amount due", "amount payable", "balance due",
+                "gesamt", "gesamtbetrag", "totale",
             ),
         }  # fmt: skip
 

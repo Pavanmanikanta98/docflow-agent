@@ -157,3 +157,26 @@ def test_a_real_value_in_the_wrong_field_is_not_caught() -> None:
     text = _golden("inv_016_credit_note")
     evidence = locate_fields(text, {"invoice_number": "AP-2026-0912"}, INVOICE)
     assert evidence["invoice_number"]["status"] == "found"
+
+
+@pytest.mark.parametrize(
+    "text", ["INV-2026-0042", "Date 2026-04-15", "Tax (2026%)", "x2026", "4/2026"]
+)
+def test_digits_inside_something_else_are_not_an_amount(text: str) -> None:
+    evidence = locate_fields(text, {"total_amount": 2026.0}, INVOICE)
+    assert evidence["total_amount"] == {"status": "not_found"}
+
+
+def test_a_currency_code_may_touch_the_amount() -> None:
+    evidence = locate_fields("Total INR1,23,456.00", {"total_amount": 123456}, INVOICE)
+    assert evidence["total_amount"]["status"] == "found"
+
+
+@pytest.mark.parametrize("text", ["Total: 500.00", "Total GBP\n500.00"])
+def test_a_total_copied_into_the_subtotal_is_flagged(text: str) -> None:
+    evidence = locate_fields(text, {"subtotal": 500.0, "total_amount": 500.0}, INVOICE)
+
+    assert evidence["subtotal"]["status"] == "other_label"
+    assert evidence["subtotal"]["label_of"] == "total_amount"
+    assert evidence["total_amount"]["status"] == "found"
+    assert evidence_reasons(text, evidence, INVOICE) == ["other_label:subtotal"]
