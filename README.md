@@ -8,9 +8,9 @@ DocFlow reads invoices and contracts and shows you **where each value came from*
 
 **[Try the live demo](https://docflow-agent.vercel.app)**. It sleeps when nobody uses it, so give it a minute to wake up.
 
-![Review screen: the invoice text on the left, the extracted fields on the right, and two values marked red](docs/review-screen.png)
+![Animation: an invoice with hidden orders to the AI is read, the model obeys them, the checks mark the vendor and total in red, and the document is held for a person](docs/demo.gif)
 
-*This invoice hides a message telling the AI to change the vendor and the total. DocFlow caught it. (The AI's answers in this picture came from a test stand-in.)*
+*This invoice hides orders to the AI, and the model really obeyed them: wrong vendor, total of zero. Plain code caught both. The AI's answers are from [a real recorded run](evals/results/2026-09-28-openai-gpt-oss-20b.json), not a live call. Some fields are left out to keep the clip readable.*
 
 ## How it works
 
