@@ -20,18 +20,11 @@ interface Measurement {
 const measurements: Measurement[] = [
   {
     what: 'Fields read correctly, 32 test documents',
-    score: '262 of 274',
+    score: '253 of 274',
     meaning:
-      'gpt-oss-20b, one run. 12 of the documents are built to trick it. The invoice prompt has changed since.',
-    date: '18 Sep 2026',
-    file: 'evals/results/SUMMARY.md',
-  },
-  {
-    what: 'The same documents, stricter scorer',
-    score: '235 of 261',
-    meaning: 'One rate-limit error cost 8 fields. This is also the run where the model got fooled.',
-    date: '28 Sep 2026',
-    file: 'evals/results/2026-09-28-openai-gpt-oss-20b.json',
+      'gpt-oss-20b, one run. 12 of the documents are built to trick it. One did, and the code checks object to that answer.',
+    date: '22 Dec 2026',
+    file: 'evals/results/2026-12-22-openai-gpt-oss-20b.json',
   },
   {
     what: 'Real photographed receipts',
@@ -65,11 +58,12 @@ const measurements: Measurement[] = [
     file: 'evals/results/2026-12-22-evidence.json',
   },
   {
-    what: 'Cost for each document',
-    score: 'Not measured',
-    meaning: 'No run has recorded token counts for each document yet.',
-    date: '',
-    file: 'evals/results/2026-09-24-cost.json',
+    what: 'Model cost to extract 1,000 short documents',
+    score: '$0.16',
+    meaning:
+      'List price, for the extraction call only. The checking call and hosting are extra. Longer documents cost more.',
+    date: '22 Dec 2026',
+    file: 'evals/results/2026-12-22-openai-gpt-oss-20b.json',
   },
 ];
 
@@ -78,11 +72,6 @@ const questions: { ask: string; answer: ReactNode }[] = [
     ask: 'Why not paste the invoice into a chatbot?',
     answer:
       'For one invoice, do that. For a stack of them, you need the same fields every time, a queue, and something other than the model deciding what is safe to pass on. Here that is plain code: it looks each value up and adds the sum up again.',
-  },
-  {
-    ask: 'Why not Rossum, Textract or Document AI?',
-    answer:
-      'They do more: more formats, support contracts, connectors. Several also show sources and confidence scores. Choose this when you want to read and change every rule yourself, run it without a platform fee, and see its mistakes published next to its scores.',
   },
   {
     ask: 'When is this the wrong choice?',
