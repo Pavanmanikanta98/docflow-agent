@@ -75,6 +75,9 @@ Asked for by Pavan outside the v1.1 list. Branch `feat/verified-extraction`.
 - [x] Three models on the 32 documents, one run each. *Evidence:*
       `evals/results/2026-12-22-*.json`, `docs/evaluation.md`.
 
+- [x] README cut to one page; `docs/how-it-works.md` and `docs/evaluation.md` are one page
+      each. The old long text is in git history.
+
 ## Previous sprint — Ship v1 (target: 27 Sep 2026, about 17 hours)
 
 **Goal:** a live, tested, measured, honest demo that holds up when an interviewer
