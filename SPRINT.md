@@ -81,6 +81,9 @@ Asked for by Pavan outside the v1.1 list. Branch `feat/verified-extraction`.
 - [x] Home page: the German example is now a freelancer's invoice, scores are from the 22 Dec
       run, and the question comparing us with other products is gone.
 
+- [x] README shows a 17-second clip of a real recorded run (`docs/demo.gif`) instead of a
+      still picture made with a stand-in model. `docs/review-screen.png` is now unused.
+
 ## Previous sprint — Ship v1 (target: 27 Sep 2026, about 17 hours)
 
 **Goal:** a live, tested, measured, honest demo that holds up when an interviewer
