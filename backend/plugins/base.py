@@ -49,6 +49,14 @@ class DocumentPlugin(ABC):
         return ()
 
     @property
+    def required_fields(self) -> tuple[str, ...]:
+        """Critical fields every document of this type should state.
+
+        An empty one holds the document: nothing was read, so nothing was checked.
+        """
+        return ()
+
+    @property
     def summarised_fields(self) -> frozenset[str]:
         """Fields the model writes in its own words, so there is no text to find."""
         return frozenset()

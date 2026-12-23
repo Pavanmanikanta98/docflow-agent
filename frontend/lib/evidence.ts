@@ -123,6 +123,8 @@ export function describeReason(reason: string): string {
       return `${name}: this value only appears in the text written to steer an AI.`;
     case 'other_label':
       return `${name}: this amount is only printed as a different field.`;
+    case 'missing_field':
+      return `${name}: nothing was found. Check the document.`;
     case 'unscored_field':
       return `${name}: the second pass gave it no score.`;
     case 'low_field':

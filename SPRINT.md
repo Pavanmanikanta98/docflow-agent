@@ -548,6 +548,10 @@ in their git history, which is why they are never pushed; the release checklist'
 
 ## Open polish — lower priority
 
+- [x] An empty key field no longer passes. An invoice with no supplier, number or total, or a
+      contract with no parties, waits for a person (`missing_field:<name>`).
+      *Evidence:* `field_reasons`, `test_validate_routing.py`.
+
 - [x] `extract_text_with_method` ran OCR on every PDF, even a readable one. The live worker
       uses another path. *Evidence:* `test_parser.py::test_a_readable_pdf_never_starts_ocr`.
 
