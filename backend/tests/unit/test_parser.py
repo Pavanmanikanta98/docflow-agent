@@ -5,6 +5,7 @@ No LLM calls. Needs the `tesseract` binary; skipped with a reason if it is missi
 
 import io
 import shutil
+from pathlib import Path
 
 import pytest
 from PIL import Image, ImageDraw, ImageFont
@@ -138,3 +139,16 @@ def test_extract_text_with_method_with_unsupported_mime() -> None:
     """extract_text_with_method should raise on unsupported MIME types."""
     with pytest.raises(ValueError, match="Unsupported MIME type"):
         parser.extract_text_with_method(b"data", "text/plain")
+
+
+def test_a_readable_pdf_never_starts_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(_: bytes) -> list[str]:
+        raise AssertionError("OCR ran on a PDF that already has text")
+
+    monkeypatch.setattr(parser, "_try_tesseract_pages", fail)
+    pdf = Path("frontend/public/samples/clean.pdf").read_bytes()
+
+    text, method = parser.extract_text_with_method(pdf, "application/pdf")
+
+    assert method == "pymupdf"
+    assert "Harbour Print" in text

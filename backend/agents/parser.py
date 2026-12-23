@@ -96,12 +96,13 @@ def _extract_text_from_pdf_with_method(file_bytes: bytes) -> tuple[str, str]:
     Returns (text, method) where method is "pymupdf", "pdfplumber", or "ocr".
     If all fail, returns ("", "").
     """
-    for pages, method in (
-        (_try_pymupdf_pages(file_bytes), "pymupdf"),
-        (_try_pdfplumber_pages(file_bytes), "pdfplumber"),
-        (_try_tesseract_pages(file_bytes), "ocr"),
+    for read_pages, method in (
+        (_try_pymupdf_pages, "pymupdf"),
+        (_try_pdfplumber_pages, "pdfplumber"),
+        (_try_tesseract_pages, "ocr"),
     ):
-        text = "\n".join(p for p in pages if p.strip())
+        # Called one at a time: OCR must not run when a text layer was found.
+        text = "\n".join(p for p in read_pages(file_bytes) if p.strip())
         if text:
             return text, method
 

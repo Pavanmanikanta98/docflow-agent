@@ -548,6 +548,9 @@ in their git history, which is why they are never pushed; the release checklist'
 
 ## Open polish — lower priority
 
+- [x] `extract_text_with_method` ran OCR on every PDF, even a readable one. The live worker
+      uses another path. *Evidence:* `test_parser.py::test_a_readable_pdf_never_starts_ocr`.
+
 - [ ] No `LICENSE` file, so nobody may legally reuse the code. Pavan's choice.
 - [ ] `eval-gate.yml` shows green when it is skipped for a missing key. The README badge
       was removed; the workflow should end as neutral or failed instead.
