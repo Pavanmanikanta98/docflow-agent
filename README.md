@@ -20,6 +20,8 @@ DocFlow reads invoices and contracts and shows you **where each value came from*
 4. All clear? It's done. Any doubt? You see the reason, fix the value and approve.
 5. You export JSON or CSV.
 
+You can also [connect an AI assistant](docs/connect-an-assistant.md). It can send documents and read the results, but **only a person can approve**.
+
 The model never gets the last word. That is the whole idea.
 
 ## Does it work?
