@@ -84,6 +84,11 @@ Asked for by Pavan outside the v1.1 list. Branch `feat/verified-extraction`.
 - [x] README shows a 17-second clip of a real recorded run (`docs/demo.gif`) instead of a
       still picture made with a stand-in model. `docs/review-screen.png` is now unused.
 
+- [x] **#59** The tour now follows the page you are on (home, your documents, review) and
+      works on phones. Before, it only pointed at menu links and its last card was cut off.
+      *Evidence:* `frontend/lib/tour.json`, `frontend/scripts/tour-targets.test.mjs`, which
+      CI now runs; clicked through in a real browser on desktop and phone sizes.
+
 ## Previous sprint — Ship v1 (target: 27 Sep 2026, about 17 hours)
 
 **Goal:** a live, tested, measured, honest demo that holds up when an interviewer
