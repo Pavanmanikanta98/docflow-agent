@@ -590,6 +590,12 @@ Found while writing the study guide (22 Dec), checked by running or reading the 
 - [ ] A webhook is sent once. There is a stable retry key but no retry.
 - [ ] The rate limiter reads the counters, then adds one: two uploads at the same moment
       can both pass the last slot.
+- [x] (27 Dec) The per-IP daily limit likely counted every visitor as the load
+      balancer's one address, so 30 uploads a day could block the whole demo (#69).
+      `start.sh` now starts uvicorn with `--proxy-headers --forwarded-allow-ips`
+      (default `*`, override with `FORWARDED_ALLOW_IPS`).
+      *Evidence:* `test_client_ip.py`. Still to check on Render after deploy: two
+      networks should get separate counts.
 - [ ] `/documents` shows only the newest 20. Highlights shift after an emoji, because
       Python and JavaScript count it differently.
 - [ ] `invoice_number` is scored by similarity, so INV-2026-0042 and -0043 count as equal;
