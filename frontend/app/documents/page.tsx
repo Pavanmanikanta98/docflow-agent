@@ -83,8 +83,8 @@ export default function DocumentsPage() {
   return (
     <div className="pt-10 sm:pt-14">
       <div className="flex flex-wrap items-end justify-between gap-5">
-        <h1 className="display text-[clamp(2.25rem,5vw,3.75rem)]">Your documents</h1>
-        <Link href="/#upload" className="btn btn-primary">
+        <h1 data-tour="documents" className="display text-[clamp(2.25rem,5vw,3.75rem)]">Your documents</h1>
+        <Link href="/#upload" data-tour="send-another" className="btn btn-primary">
           Send another
         </Link>
       </div>

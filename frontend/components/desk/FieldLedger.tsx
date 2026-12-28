@@ -121,7 +121,7 @@ export function FieldLedger({
   const sum = describeSum(current);
 
   return (
-    <div data-tour="review-fields">
+    <div>
       <dl className="border-t-2 border-ink">
         {Object.keys(fields).map((field, i) => {
           const corrected = field in corrections;
@@ -136,6 +136,7 @@ export function FieldLedger({
             <div
               key={field}
               data-row={field}
+              data-tour={i === 0 ? 'review-first-field' : undefined}
               style={{ '--i': i } as CSSProperties}
               onMouseEnter={() => onActive(field)}
               className={`grid scroll-mt-20 scroll-mb-28 grid-cols-[6.75rem_minmax(0,1fr)_auto] gap-x-4 border-b border-rule px-2 py-2.5 sm:grid-cols-[8.5rem_minmax(0,1fr)_auto] ${

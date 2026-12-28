@@ -1,0 +1,58 @@
+{
+  "home": [
+    {
+      "target": "replay",
+      "title": "Watch a real run",
+      "body": "Three recorded runs. In the first one an invoice tricks the AI, and the checks catch it."
+    },
+    {
+      "target": "samples",
+      "title": "Try it with a sample",
+      "body": "Press Run on any of these. Two have something wrong with them, one is fine."
+    },
+    {
+      "target": "own-file",
+      "title": "Or use your own file",
+      "body": "Choose invoice or contract, then add a PDF, PNG or JPG. Don't send anything confidential."
+    },
+    {
+      "target": "nav-documents",
+      "title": "Find it again here",
+      "body": "Everything you sent is listed here. \"Needs you\" means a person has to look."
+    }
+  ],
+  "documents": [
+    {
+      "target": "documents",
+      "title": "Everything you sent",
+      "body": "Open one marked \"Needs you\" to see why it was held, then fix, approve or reject it."
+    },
+    {
+      "target": "send-another",
+      "title": "Send one more",
+      "body": "This takes you back to the samples and the upload box."
+    }
+  ],
+  "review": [
+    {
+      "target": "review-reason",
+      "title": "Why it was held",
+      "body": "The checks write their reasons here in plain words."
+    },
+    {
+      "target": "review-first-field",
+      "title": "Every value has a source",
+      "body": "Press a value to see its line in the document. Red means the value has no good support."
+    },
+    {
+      "target": "review-decision",
+      "title": "You decide",
+      "body": "Fix a wrong value first if you need to, then approve. Or reject it and say why."
+    },
+    {
+      "target": "review-export",
+      "title": "Take the data with you",
+      "body": "Download the approved values as JSON or CSV."
+    }
+  ]
+}

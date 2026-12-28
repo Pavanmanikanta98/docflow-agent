@@ -283,7 +283,6 @@ export default function ReviewPage() {
 
       {open && (
         <div
-          data-tour="review-decision"
           className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-edge bg-desk px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-8 sm:px-8"
         >
           {rejecting ? (
@@ -320,7 +319,7 @@ export default function ReviewPage() {
                   : 'Compare the values with the document.'}
                 <span className="hidden lg:inline"> J and K move through the fields, R rejects.</span>
               </p>
-              <div className="flex w-full gap-3 sm:w-auto">
+              <div data-tour="review-decision" className="flex w-full gap-3 sm:w-auto">
                 <button
                   type="button"
                   className="btn btn-danger flex-1"

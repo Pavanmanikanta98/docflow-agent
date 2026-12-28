@@ -151,7 +151,7 @@ export function CaseReplay() {
 
   return (
     <section aria-label="Replay of a recorded run">
-      <div className="flex flex-wrap gap-x-7 gap-y-1 border-b border-edge" role="group" aria-label="Choose a document">
+      <div className="flex flex-wrap gap-x-7 gap-y-1 border-b border-edge" role="group" aria-label="Choose a document" data-tour="replay">
         {CASES.map((item, i) => (
           <button
             key={item.id}
