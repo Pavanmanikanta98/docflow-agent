@@ -13,7 +13,7 @@ const GITHUB_URL =
   process.env.NEXT_PUBLIC_GITHUB_URL ?? 'https://github.com/Pavanmanikanta98/docflow-agent';
 
 const navLinks = [
-  { href: '/#upload', label: 'Try it', tour: 'nav-upload' },
+  { href: '/#upload', label: 'Try it' },
   { href: '/#results', label: 'Results' },
   { href: '/#why', label: 'Why this' },
   { href: '/documents', label: 'Your documents', tour: 'nav-documents' },
@@ -34,7 +34,6 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-[84rem] items-center justify-between gap-4 px-4 sm:px-8">
         <Link
           href="/"
-          data-tour="logo"
           className="text-[1.25rem] font-[680] text-ink tracking-[-0.02em] [font-stretch:112%]"
         >
           DocFlow
@@ -55,10 +54,9 @@ export function Navbar() {
           {mounted && (
             <>
               <UsageBanner />
-              <TourTrigger />
+              <TourTrigger className="hidden min-h-11 cursor-pointer rounded-md px-2.5 text-[0.9375rem] text-soft hover:bg-desk-deep lg:block" />
               <button
                 type="button"
-                data-tour="theme-toggle"
                 className={iconButton}
                 aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
                 onClick={() => setTheme(dark ? 'light' : 'dark')}
@@ -96,6 +94,10 @@ export function Navbar() {
               {link.label}
             </Link>
           ))}
+          <TourTrigger
+            className="cursor-pointer py-3.5 text-left text-lg font-[560]"
+            onStart={() => setMenuOpen(false)}
+          />
         </nav>
       </Drawer>
     </header>
