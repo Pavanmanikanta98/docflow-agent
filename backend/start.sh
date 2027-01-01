@@ -4,13 +4,20 @@
 #   worker — ARQ worker only
 #   all    — API + worker in one container (free-tier demo hosting).
 #            If either process exits, the container exits so the platform restarts it.
+#
+# The API runs behind the host's load balancer, so request.client.host is the
+# balancer, not the visitor. Trusting X-Forwarded-For lets the per-IP daily
+# limit count each visitor separately (issue #69). Set FORWARDED_ALLOW_IPS to
+# the balancer's address range if the host publishes one.
 set -euo pipefail
 
 MODE="${1:-api}"
 PORT="${PORT:-8000}"
+FORWARDED_ALLOW_IPS="${FORWARDED_ALLOW_IPS:-*}"
 
 run_api() {
-  uvicorn backend.api.main:app --host 0.0.0.0 --port "$PORT"
+  uvicorn backend.api.main:app --host 0.0.0.0 --port "$PORT" \
+    --proxy-headers --forwarded-allow-ips "$FORWARDED_ALLOW_IPS"
 }
 
 run_worker() {
@@ -19,7 +26,8 @@ run_worker() {
 
 case "$MODE" in
   api)
-    exec uvicorn backend.api.main:app --host 0.0.0.0 --port "$PORT"
+    exec uvicorn backend.api.main:app --host 0.0.0.0 --port "$PORT" \
+      --proxy-headers --forwarded-allow-ips "$FORWARDED_ALLOW_IPS"
     ;;
   worker)
     exec arq backend.queue.worker.WorkerSettings
