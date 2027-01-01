@@ -112,6 +112,7 @@ docflow-agent/
 │   ├── agents/          # LangGraph agent nodes
 │   ├── core/            # LLMClient, config, shared utilities
 │   ├── plugins/         # Document type plugins (invoice, contract)
+│   ├── mcp_server/      # Lets AI assistants use DocFlow (runs on the user's computer)
 │   ├── api/             # FastAPI routes
 │   ├── models/          # Pydantic models and DB models
 │   ├── queue/           # ARQ worker and job definitions

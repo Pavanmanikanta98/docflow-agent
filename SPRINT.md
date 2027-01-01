@@ -58,6 +58,16 @@ One issue = one branch = one PR. Pavan reviews and merges.
       number — gate, 3-run, cost and agreement figures say "not measured yet".
 - [ ] **#46** tracing — waiting for Pavan's OK on the OpenTelemetry dependency.
 
+## Next level — from 26 Dec 2026
+
+Order chosen by Pavan: 1 assistants, 2 data out after approval (#60), 3 a real eval gate and
+documents we did not write, 4 tracing (#46). No login.
+
+- [x] AI assistants can use DocFlow through an MCP server; they can never approve (ADR 010).
+      *Evidence:* `backend/mcp_server/`, `backend/core/assistant_codes.py`,
+      `test_assistant_codes.py`, `test_mcp_server.py`.
+- [ ] Documents that get stuck when Redis fails (see "Open polish").
+
 ## Side sprint — 22 Dec 2026: values with receipts, new UI
 
 Asked for by Pavan outside the v1.1 list. Branch `feat/verified-extraction`.
@@ -83,6 +93,11 @@ Asked for by Pavan outside the v1.1 list. Branch `feat/verified-extraction`.
 
 - [x] README shows a 17-second clip of a real recorded run (`docs/demo.gif`) instead of a
       still picture made with a stand-in model. `docs/review-screen.png` is now unused.
+
+- [x] **#59** The tour now follows the page you are on (home, your documents, review) and
+      works on phones. Before, it only pointed at menu links and its last card was cut off.
+      *Evidence:* `frontend/lib/tour.json`, `frontend/scripts/tour-targets.test.mjs`, which
+      CI now runs; clicked through in a real browser on desktop and phone sizes.
 
 ## Previous sprint — Ship v1 (target: 27 Sep 2026, about 17 hours)
 

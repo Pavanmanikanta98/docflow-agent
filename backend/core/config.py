@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     # How many documents one browser session may have in flight at once,
     # so one visitor's batch upload cannot starve everyone else's queue.
     session_inflight_cap: int = Field(2)
+    # How long an AI assistant's code works (ADR 010).
+    assistant_code_ttl_days: int = Field(30)
     # How many times a malformed structured reply from the model is retried
     # before the document fails (issue #65). pydantic-ai's own default is 1.
     llm_output_retries: int = Field(3)

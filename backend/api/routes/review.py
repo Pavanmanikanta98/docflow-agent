@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from redis import Redis
 from sqlalchemy.orm import Session
 
-from backend.api.deps import get_db, get_owned_document, get_redis
+from backend.api.deps import get_db, get_owned_document, get_redis, require_person
 from backend.core.corrections import CorrectionError, apply_corrections
 from backend.core.file_buffer import read_text, release
 from backend.models.db import Document, DocumentStatus, HumanReviewStatus
@@ -17,7 +17,11 @@ from backend.plugins import get_plugin
 router = APIRouter(prefix='/documents', tags=['review'])
 
 
-@router.post("/{document_id}/review", response_model=DocumentReviewResponse)
+@router.post(
+    "/{document_id}/review",
+    response_model=DocumentReviewResponse,
+    dependencies=[Depends(require_person)],
+)
 async def review_document(
     review: DocumentReviewRequest,
     doc: Document = Depends(get_owned_document),

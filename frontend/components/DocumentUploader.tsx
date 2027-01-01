@@ -98,7 +98,7 @@ export default function DocumentUploader() {
     <div className="grid gap-x-14 gap-y-10 lg:grid-cols-2">
       <div>
         <h3 className="text-[1.3125rem] font-[620]">Send a sample</h3>
-        <ul className="mt-4 border-t border-edge">
+        <ul className="mt-4 border-t border-edge" data-tour="samples">
           {SAMPLES.map((sample) => (
             <li key={sample.file} className="flex items-center gap-4 border-b border-rule py-4">
               <div className="min-w-0 flex-1">
@@ -152,7 +152,7 @@ export default function DocumentUploader() {
             ))}
           </fieldset>
         </div>
-        <div className="mt-4">
+        <div className="mt-4" data-tour="own-file">
           <DropZone customRequest={customRequest} uploading={sending !== null} />
         </div>
       </div>

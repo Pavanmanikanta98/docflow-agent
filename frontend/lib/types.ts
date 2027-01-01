@@ -40,7 +40,6 @@ export interface ExtractionResult {
 
 export interface Document {
   id: number;
-  tenant_id: string;
   document_type: DocumentType;
   document_url: string;
   document_size: number;

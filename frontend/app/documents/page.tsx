@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ConnectAssistant } from '@/components/ConnectAssistant';
 import api from '@/lib/api';
 import { describeReason } from '@/lib/evidence';
 import { describeStatus, TONE_CLASS } from '@/lib/status';
@@ -83,8 +84,8 @@ export default function DocumentsPage() {
   return (
     <div className="pt-10 sm:pt-14">
       <div className="flex flex-wrap items-end justify-between gap-5">
-        <h1 className="display text-[clamp(2.25rem,5vw,3.75rem)]">Your documents</h1>
-        <Link href="/#upload" className="btn btn-primary">
+        <h1 data-tour="documents" className="display text-[clamp(2.25rem,5vw,3.75rem)]">Your documents</h1>
+        <Link href="/#upload" data-tour="send-another" className="btn btn-primary">
           Send another
         </Link>
       </div>
@@ -92,6 +93,7 @@ export default function DocumentsPage() {
         Only this browser can see them. There is no account, so clearing your browser data loses
         them.
       </p>
+      <ConnectAssistant />
 
       {unreachable && (
         <p role="status" className="mt-6 border-l-4 border-edge pl-4">
