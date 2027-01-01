@@ -16,12 +16,14 @@ HOW IT WORKS:
 """
 
 import time
+from collections.abc import Mapping
 from datetime import datetime, timezone
 
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
+from backend.core import assistant_codes
 from backend.core.config import settings
 
 # Which routes are rate-limited (only the expensive LLM operation)
@@ -32,6 +34,14 @@ def _get_redis():
     """Lazy import to avoid circular dependency."""
     from backend.core.db import redis_client
     return redis_client
+
+
+def limited_session(headers: Mapping[str, str]) -> str:
+    """Whose daily count an upload uses. A code shares its browser's count."""
+    code = assistant_codes.bearer_code(headers)
+    if code is not None:
+        return assistant_codes.session_for(_get_redis(), code) or "anonymous"
+    return headers.get("x-session-id") or headers.get("X-Session-Id") or "anonymous"
 
 
 def _today_key() -> str:
@@ -70,7 +80,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         ttl = _ttl_until_midnight()
 
         # --- Resolve identifiers ---
-        session_id = request.headers.get("x-session-id", "anonymous")
+        session_id = limited_session(request.headers)
         client_ip = request.client.host if request.client else "unknown"
 
         # --- Redis keys ---

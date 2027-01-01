@@ -29,7 +29,11 @@ dependencies = [
     "groq>=1.1.1",
     "cryptography>=44.0.0",
     "tiktoken>=0.14.0",
+    "mcp>=2.1.1",
 ]
+
+[project.scripts]
+docflow-mcp = "backend.mcp_server.server:main"
 
 [project.optional-dependencies]
 dev = [

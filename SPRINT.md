@@ -58,6 +58,16 @@ One issue = one branch = one PR. Pavan reviews and merges.
       number — gate, 3-run, cost and agreement figures say "not measured yet".
 - [ ] **#46** tracing — waiting for Pavan's OK on the OpenTelemetry dependency.
 
+## Next level — from 26 Dec 2026
+
+Order chosen by Pavan: 1 assistants, 2 data out after approval (#60), 3 a real eval gate and
+documents we did not write, 4 tracing (#46). No login.
+
+- [x] AI assistants can use DocFlow through an MCP server; they can never approve (ADR 010).
+      *Evidence:* `backend/mcp_server/`, `backend/core/assistant_codes.py`,
+      `test_assistant_codes.py`, `test_mcp_server.py`.
+- [ ] Documents that get stuck when Redis fails (see "Open polish").
+
 ## Side sprint — 22 Dec 2026: values with receipts, new UI
 
 Asked for by Pavan outside the v1.1 list. Branch `feat/verified-extraction`.

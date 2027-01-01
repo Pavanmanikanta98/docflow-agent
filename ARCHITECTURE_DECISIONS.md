@@ -590,3 +590,39 @@ field could hide behind good ones. A reviewer had no quick way to check a value.
 ### How we verify
 - `test_evidence.py`, `test_demo_cases.py`, `test_review_corrections.py`.
 - `run_evidence_eval.py` writes `evals/results/<date>-evidence.json` with no API key.
+
+---
+
+## ADR 010: AI assistants connect with a limited code, not a login
+
+**Status:** Accepted, 26 Dec 2026.
+
+### Context
+People want to use DocFlow from an AI assistant. There are no accounts (ADR 004): a browser's
+private id is its whole identity. Giving that id to an assistant would let it approve
+documents, and the point of DocFlow is that a person decides.
+
+### Decision
+- The browser asks for a **code**. It acts for that browser's documents and daily limit, but
+  the API refuses it on every route that decides something (`require_person`).
+- A code is shown once and stored in Redis as a hash. It ends after
+  `ASSISTANT_CODE_TTL_DAYS`, when cancelled, or when a new one is made.
+- The API no longer returns `tenant_id`. An assistant that read it could act as the person.
+- The MCP server (`backend/mcp_server/`) runs on the user's computer and talks to the public
+  API only. It sends files from one chosen folder and never shows the values of a held document.
+
+### Alternatives considered
+- **Accounts and access keys.** The right answer for a company, and still deferred until a
+  client needs it.
+- **An MCP server hosted by us.** Rejected for now: an assistant cannot easily hand a local
+  file to a remote server, and it would need real sign-in.
+
+### Consequences
+- **This is not strong security.** Whoever holds a code can read that browser's documents. An
+  assistant that also controls the user's browser could still press Approve there.
+- If Redis loses its data, assistants must be connected again.
+- `mcp` is now a direct dependency; pydantic-ai already installed it.
+
+### How we verify
+- `test_assistant_codes.py`: approval is refused, codes can be cancelled, and any new writing
+  route must be closed to assistants. `test_mcp_server.py` drives the tools with a real client.

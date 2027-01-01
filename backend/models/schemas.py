@@ -11,7 +11,9 @@ from backend.models.db import HumanReviewStatus
 class Document(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    tenant_id: str
+    # The browser's private id. Never sent out: an assistant that read it could
+    # act as the person (ADR 010).
+    tenant_id: str = Field(exclude=True)
     document_type: str
     document_url: str
     document_size: int
@@ -100,6 +102,16 @@ class DocumentTextResponse(BaseModel):
         default_factory=list,
         description="(start, end) of passages that read as orders to the extractor",
     )
+
+
+class AssistantCodeResponse(BaseModel):
+    code: str = Field(..., description="Shown once; only a hash is kept")
+    expires_in_seconds: int
+
+
+class AssistantCodeStatus(BaseModel):
+    active: bool
+    expires_in_seconds: int
 
 
 class DocumentReviewRequest(BaseModel):

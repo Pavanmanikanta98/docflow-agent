@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.api.middleware import RateLimitMiddleware
-from backend.api.routes import documents, export, review, usage
+from backend.api.routes import assistant, documents, export, review, usage
 from backend.core.config import settings
 
 is_prod = settings.environment == "production"
@@ -38,6 +38,7 @@ app.include_router(documents.router, prefix="/api/v1")
 app.include_router(review.router, prefix="/api/v1")
 app.include_router(export.router, prefix="/api/v1")
 app.include_router(usage.router, prefix="/api/v1")
+app.include_router(assistant.router, prefix="/api/v1")
 
 @app.get("/health")
 async def health() -> dict[str, str]:
